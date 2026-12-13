@@ -24,7 +24,7 @@ __all__ = [
 ]
 
 _DIAG_RE = re.compile(
-    r"^[^\s:]+\.lean:(\d+):(\d+):\s+(error|warning|information):\s?(.*)$",
+    r"^(?:.*\.lean):(\d+):(\d+):\s+(error|warning|information):\s?(.*)$",
     re.MULTILINE,
 )
 
