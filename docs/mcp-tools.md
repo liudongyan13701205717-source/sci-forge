@@ -1,7 +1,7 @@
-# MCP 工具清单（75 个）
+# MCP 工具清单（78 个）
 
 > 本文档由 `scripts/gen_mcp_tools_doc.py` 从 `sciforge/server.py` 生成。
-> 静态扫描 `@mcp.tool()` 计 75 个，运行时 `mcp.list_tools()` 计 75 个，两侧一致；不一致时脚本报错退出。
+> 静态扫描 `@mcp.tool()` 计 78 个，运行时 `mcp.list_tools()` 计 78 个，两侧一致；不一致时脚本报错退出。
 > 重新生成：`python scripts/gen_mcp_tools_doc.py --write`
 
 ## 工具总表
@@ -83,6 +83,9 @@
 | 73 | `screening_audit` | 筛选决定审计日志：盲筛 κ + 冲突 + 终裁，导出可引用的 JSON/Markdown。 | paper_id, records, reviewer_names, adjudications, round_id | dict |
 | 74 | `evidence_grade` | 证据权重层：RoB2/ROBINS-I 偏倚汇总 + GRADE 确定性分级（降级/升级因素可复算）。 | paper_id, outcomes, rob | dict |
 | 75 | `screening_triage` | 主动学习式筛选分流：按启发式信息量排「先看谁」，并给饱和提示。 | paper_id, records, saturation_window | dict |
+| 76 | `lean_check` | Lean 4 形式化验证：对给出的 Lean 代码做真实编译校验，返回结构化诊断（行/列/级别）。 | code, timeout | dict |
+| 77 | `lean_scaffold` | Lean 定理骨架：把定理自然语言陈述转成 `theorem … := by sorry` 骨架，供人工补证明。 | statement, context | dict |
+| 78 | `lean_capable_disciplines` | 列出适用 Lean 4 形式化验证的学科（数学/计算机/逻辑/统计/运筹等，26 个）。 | - | dict |
 
 ## 复现闭环（2）
 
@@ -648,11 +651,33 @@ Args: topic: 研究方向/主题/关键词。 paper_id: 论文/项目标识（�
 
 Args: paper_id: 论文/项目标识。 tasks: 一个或多个复现任务 ID（读取各自 results.json 的指标序列）。 baseline: 作为对照组的任务 ID，默认取 tasks[0]。 metric: 可选，仅统计名称含该子串的指标；留空则全部。
 
+### `lean_check(code: str, timeout: int = 60)`
+
+Lean 4 形式化验证：把代码写入临时文件调用 lean CLI 编译，返回结构化诊断。
+
+Args: code: 完整的 Lean 4 代码。 timeout: 编译超时秒数，默认 60。
+
+Returns: dict：{ok, degraded, timed_out, diagnostics: [{severity, line, col, message}], elapsed_ms, lean_version, message}。Lean 未安装时 degraded=True 并给安装指引；纯 Lean 4 core 环境（无 mathlib）。
+
+### `lean_scaffold(statement: str, context: str = "")`
+
+Lean 定理骨架：把定理的自然语言陈述转成 `theorem scaffold_theorem : True := by sorry` 骨架，供人工补证明。
+
+Args: statement: 定理的自然语言陈述。 context: 可选背景说明（写进注释）。
+
+Returns: dict：{ok, scaffold}。纯文本转换，不联网。
+
+### `lean_capable_disciplines()`
+
+列出适用 Lean 4 形式化验证的学科。`get_discipline` 的返回亦带 `formal_lean: bool` 标注。
+
+Returns: dict：{ok, disciplines, count}。
+
 ## 运行时复核
 
 ```python
 import asyncio
 from sciforge.server import mcp
 tools = asyncio.run(mcp.list_tools())
-assert len(tools) == 75
+assert len(tools) == 78
 ```
