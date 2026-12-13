@@ -346,7 +346,7 @@ def review_code(task_id: str) -> dict:
 
 @mcp.tool()
 def science_list_dbs(domain: str = "") -> dict:
-    """列出当前可用的科学数据库（跨 7 大领域，共 41 个），可按领域筛选。
+    """列出当前可用的科学数据库（跨 7 大领域，共 46 个），可按领域筛选。
 
     Args:
         domain: 可选领域筛选，如 literature/proteins/chemistry/genomics/

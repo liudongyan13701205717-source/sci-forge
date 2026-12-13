@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "SciForge — 论文复现/写作助力/端到端交付的 MCP server（独立自建，不依赖任何官方）"
 requires-python = ">=3.10"
 dependencies = [
-    "mcp>=1.29.0",
+    "mcp>=1.29.0,<2",
 ]
 
 [project.optional-dependencies]

@@ -28,7 +28,7 @@
 | 18 | `citation_landscape` | 引文邻域与热度分析：围绕 DOI 或主题分析热度/年度分布/高被引代表。 | paper_id, doi_or_topic | dict |
 | 19 | `project_memory` | 项目进度记账：为论文/项目维护可回溯 timeline（备忘/里程碑/状态）。 | paper_id, action, note, milestone, status | dict |
 | 20 | `review_code` | 复现代化码静态点评：对任务下的 .py 做风格/风险/可复现性检查。 | task_id | dict |
-| 21 | `science_list_dbs` | 列出当前可用的科学数据库（跨 7 大领域，共 41 个），可按领域筛选。 | domain | dict |
+| 21 | `science_list_dbs` | 列出当前可用的科学数据库（跨 7 大领域，共 46 个），可按领域筛选。 | domain | dict |
 | 22 | `science_search` | 在指定科学数据库中进行关键词检索。 | database, query, limit | dict |
 | 23 | `science_fetch` | 按记录 ID 从指定科学数据库获取单条完整记录。 | database, id, format | dict |
 | 24 | `science_cross_lookup` | 跨多个科学数据库联合查询同一关键词。 | query, databases, limit | dict |
@@ -512,7 +512,7 @@ Returns: dict：{ok, path, source, size_bytes, notes}。
 
 ### `science_list_dbs(domain: str = ...)`
 
-列出当前可用的科学数据库（跨 7 大领域，共 41 个），可按领域筛选。
+列出当前可用的科学数据库（跨 7 大领域，共 46 个），可按领域筛选。
 
 Args: domain: 可选领域筛选，如 literature/proteins/chemistry/genomics/ pathways/omics/datasets；留空则列出全部。
 
