@@ -59,7 +59,9 @@ def _semver_like(s: str) -> bool:
     s = s.strip()
     try:
         a, b, c = s.split(".")
-        int(a); int(b); int(c)
+        int(a)
+        int(b)
+        int(c)
         return a.isdigit() and b.isdigit() and c.isdigit()
     except (ValueError, AttributeError):
         return False
@@ -163,7 +165,6 @@ def _finalize(layout, paper_id, entries, db, *, write=True, error=""):
 
 def _summarize(entries: list[dict]) -> list[dict]:
     counts: dict[str, int] = {}
-    last = {}
     for e in entries:
         counts[e.get("action", "?")] = counts.get(e.get("action", "?"), 0) + 1
     statuses = [e.get("status") for e in entries if e.get("status")]

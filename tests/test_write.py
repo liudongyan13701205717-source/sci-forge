@@ -11,9 +11,9 @@ from sciforge.write.api import write_section
 
 @pytest.fixture
 def layout(tmp_path):
-    l = Layout(tmp_path)
-    l.ensure()
-    return l
+    lay = Layout(tmp_path)
+    lay.ensure()
+    return lay
 
 
 def test_l1_inputs_rejects_bad_section(layout):

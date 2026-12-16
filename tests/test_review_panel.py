@@ -1,7 +1,6 @@
 """review 面板与验证器测试：全离线、确定性、覆盖核心路径与边界。"""
 from __future__ import annotations
 
-import tempfile
 import pytest
 
 from sciforge.review import (

@@ -33,3 +33,8 @@ include = ["sciforge*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff.lint]
+# 项目基线（与 CI 注释一致）：E4/E7/E9 语法与运行时错误 + F pyflakes（含 F821 未定义名）。
+# 更宽的风格族（I/UP/RUF/BLE 等）不设门；本配置 2026-12-16 登记后 CI 直接采用。
+select = ["E4", "E7", "E9", "F"]

@@ -13,7 +13,6 @@ from __future__ import annotations
 import ast
 import asyncio
 import os
-import re
 import sys
 from pathlib import Path
 
@@ -71,7 +70,6 @@ def static_tools() -> list[dict]:
             if a.arg in ("self", "cls"):
                 continue
             ann = ast.unparse(a.annotation) if a.annotation else "Any"
-            default = None
             if len(node.args.defaults) >= len(node.args.args) - len(node.args.defaults):
                 pass
             args.append((a.arg, ann))
@@ -108,7 +106,7 @@ def sig(t: dict) -> str:
 
 
 def render(tools: list[dict]) -> str:
-    names = [t["name"] for t in tools]
+    [t["name"] for t in tools]
     total = len(tools)
     lines: list[str] = []
     lines.append(f"# MCP 工具清单（{total} 个）")

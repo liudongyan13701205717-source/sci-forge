@@ -1,6 +1,4 @@
-import pytest
-from sciforge.science import register, get_registry
-from sciforge.science.connector import Connector
+from sciforge.science import get_registry
 from sciforge.science.sources import literature
 
 

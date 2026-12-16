@@ -27,7 +27,7 @@ def _get_json(url: str, timeout: int = 20) -> Optional[dict]:
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
-    except (urllib.error.URLError, urllib.error.HTTPError, OSError, ValueError) as e:
+    except (urllib.error.URLError, urllib.error.HTTPError, OSError, ValueError):
         return None
 
 
@@ -102,7 +102,6 @@ def search_arxiv(query: str, *, limit: int = 4, timeout: int = 20) -> list[dict]
             body = resp.read().decode("utf-8", "ignore")
     except (urllib.error.URLError, urllib.error.HTTPError, OSError):
         return []
-    import re
     import xml.etree.ElementTree as ET
 
     ns = {"a": "http://www.w3.org/2005/Atom"}

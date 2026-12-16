@@ -8,7 +8,6 @@ from __future__ import annotations
 import json
 import os
 
-import pytest
 
 from sciforge.core import Layout, get_layout
 
@@ -182,7 +181,6 @@ def test_alert_detects_new_hits(tmp_path, monkeypatch):
 # ---------- #22 discovery curve / stopping ----------
 
 def test_discovery_stops_when_plateaued(tmp_path, monkeypatch):
-    from sciforge.research.discovery import evaluate
 
     monkeypatch.setenv("SCI_FORGE_OFFLINE", "1")
     # 第 4 轮起每轮只新增 1（少于阈值 3）→ 触发停止
@@ -282,7 +280,7 @@ def test_credibility_without_retraction_index_is_conservative(tmp_path, monkeypa
 # ---------- #9 dual blinded screening ----------
 
 def test_screening_kappa_and_conflicts(tmp_path, monkeypatch):
-    from sciforge.review.screening import cohens_kappa, screen
+    from sciforge.review.screening import screen
 
     monkeypatch.setenv("SCI_FORGE_OFFLINE", "1")
     r = screen(
@@ -524,7 +522,6 @@ def test_triage_saturation_note(tmp_path, monkeypatch):
 
 
 def test_triage_empty(tmp_path, monkeypatch):
-    from sciforge.research.triage import triage
 
     monkeypatch.setenv("SCI_FORGE_OFFLINE", "1")
     

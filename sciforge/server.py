@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from mcp.server.fastmcp import FastMCP
 
-from sciforge import __version__
 
 mcp = FastMCP(
     "sci-forge",
