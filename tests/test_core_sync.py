@@ -31,6 +31,9 @@ def _build_source_repo(root: Path) -> Path:
     repo = root / "sciforge"
     (repo / "scripts").mkdir(parents=True)
     (repo / "sciforge" / "disciplines").mkdir(parents=True)
+    # 2026-12-16 起 default_roots 以 sciforge/server.py 文件判定源仓
+    # （桌面端 T15 有 sciforge/ 兼容垫片，仅凭目录会误判）。
+    (repo / "sciforge" / "server.py").write_text("# stub\n", encoding="utf-8")
     (repo / "sciforge" / "disciplines" / "a.py").write_text("X = 1\n", encoding="utf-8")
     (repo / "sciforge" / "disciplines" / "b.py").write_text("X = 2\n", encoding="utf-8")
     (repo / "core" / "disciplines").mkdir(parents=True)
@@ -53,6 +56,7 @@ def test_default_roots_detects_source_repo(tmp_path):
     mod = _load(SCRIPT)
     repo = tmp_path / "sciforge"
     (repo / "sciforge" / "disciplines").mkdir(parents=True)
+    (repo / "sciforge" / "server.py").write_text("# stub\n", encoding="utf-8")
 
     source, target = mod.default_roots(repo=repo)
 
