@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """sciforge <-> sciforge-desktop 核心同步脚本（单向投影 + 一致性校验）。
 
 用途
@@ -75,6 +74,7 @@ MANIFEST: tuple[tuple[str, str, str], ...] = (
     ("science", "science", "科学数据连接器框架，含 science/sources/。"),
     ("venue", "venue", "期刊/会议模板与匹配度评分。"),
     ("write", "write", "论文文档存储、章节模板与校验。"),
+    ("formal", "formal", "Lean 4 形式化验证：lean_check/lean_scaffold/学科适用名单。"),
 )
 
 # 不参与同步的目录名与后缀（缓存与编译产物）
@@ -129,14 +129,16 @@ def default_roots(repo: Path | None = None) -> tuple[Path, Path]:
     脚本位于 <repo>/scripts/sync_core.py，因此 <repo> = Path(__file__).parents[1]。
     repo 参数仅供测试注入；省略时按 __file__ 推断。
 
-    * 若 <repo>/sciforge 为目录（源仓的包目录就在仓根下），说明脚本跑在源仓，
+    * 若 <repo>/sciforge/server.py 存在（源仓的包目录含 server.py），说明脚本跑在源仓，
       源根 = <repo>/sciforge，目标根 = <repo>/../sciforge-desktop/core。
     * 否则认为脚本跑在消费方仓，源根 = <repo>/../sciforge/sciforge，
       目标根 = <repo>/core。
+    （消费方仓若自身有 sciforge/ 兼容垫片——如桌面端 T15 起——仅凭目录存在会误判，
+    必须以 server.py 文件为标记。）
     """
     if repo is None:
         repo = Path(__file__).resolve().parent.parent
-    if (repo / "sciforge").is_dir():
+    if (repo / "sciforge" / "server.py").is_file():
         return repo / "sciforge", repo.parent / "sciforge-desktop" / "core"
     return repo.parent / "sciforge" / "sciforge", repo / "core"
 
