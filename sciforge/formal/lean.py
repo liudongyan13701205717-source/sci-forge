@@ -29,8 +29,23 @@ _DIAG_RE = re.compile(
 )
 
 
+def _marker_path() -> Path:
+    """共享工具链标记文件（monkeypatch 目标；桌面安装器与 MCP 共用）。"""
+    return Path.home() / ".sciforge-desktop" / "toolchains" / "installed.json"
+
+
 def find_lean() -> str | None:
-    """定位 lean 可执行文件：PATH 优先，其次 elan 默认安装位置。未找到返回 None。"""
+    """定位 lean：① 标记文件点名的共享工具链 ② PATH ③ elan 默认位置。未找到返回 None。"""
+    try:
+        marker = _marker_path()
+        if marker.is_file():
+            import json
+            data = json.loads(marker.read_text(encoding="utf-8"))
+            lean = data.get("lean", "")
+            if lean and Path(lean).is_file():
+                return lean
+    except (OSError, ValueError):
+        pass
     exe = shutil.which("lean")
     if exe:
         return exe
