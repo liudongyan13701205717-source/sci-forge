@@ -129,7 +129,7 @@ def test_t27_tools_registered_via_stdio(tmp_path):
 
     names, r1, r2, r3, r4 = asyncio.run(_run())
     assert {"csl_json_import", "archive_search", "project_report", "lit_merge"} <= names
-    assert len(names) == 116
+    assert len(names) == 119
     assert json.loads(r1)["count"] == 2
     assert json.loads(r2)["total"] == 1
     assert json.loads(r3)["ok"] is True

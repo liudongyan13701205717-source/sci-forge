@@ -63,7 +63,8 @@ GROUPS = [
     ("开题与排期", ("research_pipeline", "gantt_plan", "hypothesis_list",
                   "hypothesis_update", "email_draft", "abstract_check",
                   "deadline_add", "deadline_list")),
-    ("真实接入", ("arxiv_search", "zotero_local")),
+    ("真实接入", ("arxiv_search", "zotero_local", "zotero_save", "arxiv_download",
+                "experiment_compare")),
 ]
 
 

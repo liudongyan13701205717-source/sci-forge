@@ -1889,6 +1889,52 @@ def zotero_local(limit: int = 20) -> dict:
 
 
 @mcp.tool()
+def zotero_save(items: list) -> dict:
+    """把文献条目写回本机 Zotero 库（connector API；需 Zotero 桌面端启动）。
+
+    Args:
+        items: [{title, authors, year, doi, url}]（与文献卡片同构）。
+
+    Returns:
+        dict：{ok, saved} 或不可达错误。
+    """
+    from sciforge.workbench import lab as _impl
+
+    return _impl.zotero_save(items)
+
+
+@mcp.tool()
+def arxiv_download(url_or_id: str, save_dir: str = "") -> dict:
+    """下载 arXiv PDF 到本地 papers 目录（路径可接 parse/reproduce 链路）。
+
+    Args:
+        url_or_id: arXiv ID（2401.12345）或含 ID 的 URL。
+        save_dir: 保存目录（默认 ~/.sciforge-desktop/papers/）。
+
+    Returns:
+        dict：{ok, arxiv_id, path, bytes}。
+    """
+    from sciforge.workbench import lab as _impl
+
+    return _impl.arxiv_download(url_or_id, save_dir=save_dir)
+
+
+@mcp.tool()
+def experiment_compare(names: list = None) -> dict:
+    """实验对比报告：台账各实验最近一次 metrics → Markdown 对比表。
+
+    Args:
+        names: 要对比的实验名列表（缺省=全部）。
+
+    Returns:
+        dict：{ok, compared, metrics, markdown}。
+    """
+    from sciforge.workbench import lab as _impl
+
+    return _impl.experiment_compare(names)
+
+
+@mcp.tool()
 def research_templates() -> dict:
     """列出内置科研模板（综述/实证/方法/复现/开题/预注册），含章节骨架与引导消息。
 

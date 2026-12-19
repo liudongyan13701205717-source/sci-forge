@@ -197,10 +197,40 @@ def test_t28_tools_registered_via_stdio():
                 "abstract_check", "deadline_add", "deadline_list",
                 "arxiv_search", "zotero_local"}
     assert expected <= names, f"缺少：{expected - names}"
-    assert len(names) == 116
+    assert len(names) == 119
     assert json.loads(r1)["brief"]["corpus_size"] == 0
     assert json.loads(r2)["ok"] is True
     assert json.loads(r3)["rows"] == 3
     assert json.loads(r4)["ok"] is True
     assert json.loads(r5)["ok"] is True
     assert json.loads(r6)["ok"] is False  # 离线
+
+
+def test_zotero_save_offline(monkeypatch):
+    monkeypatch.setenv("SCI_FORGE_OFFLINE", "1")
+    assert lab.zotero_save([{"title": "x"}])["ok"] is False
+    monkeypatch.setenv("SCI_FORGE_OFFLINE", "0")
+    assert lab.zotero_save([{"authors": "A"}])["ok"] is False  # 无 title
+    monkeypatch.setattr(lab, "_ZOTERO", "http://127.0.0.1:59999/api")
+    assert lab.zotero_save([{"title": "x"}])["ok"] is False
+
+
+def test_arxiv_download_validation(monkeypatch):
+    monkeypatch.setenv("SCI_FORGE_OFFLINE", "1")
+    assert lab.arxiv_download("2401.12345")["ok"] is False
+    monkeypatch.setenv("SCI_FORGE_OFFLINE", "0")
+    assert lab.arxiv_download("not-an-id")["ok"] is False
+
+
+def test_experiment_compare(tmp_path, monkeypatch):
+    monkeypatch.setattr(lab, "_store", lambda n: tmp_path / n)
+    lab.experiment_log("exp1", metrics={"acc": 0.9, "f1": 0.8})
+    lab.experiment_log("exp2", metrics={"acc": 0.85, "f1": 0.82})
+    lab.experiment_log("exp1", metrics={"acc": 0.92, "f1": 0.81})  # 最近一次覆盖
+    r = lab.experiment_compare()
+    assert r["ok"] and r["compared"] == 2 and r["metrics"] == ["acc", "f1"]
+    assert "0.92" in r["markdown"] and "| exp2 |" in r["markdown"]
+    r2 = lab.experiment_compare(["exp1"])
+    assert r2["compared"] == 1
+    monkeypatch.setattr(lab, "_store", lambda n: tmp_path / "nope" / n)
+    assert lab.experiment_compare()["ok"] is False

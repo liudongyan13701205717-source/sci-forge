@@ -477,3 +477,99 @@ def _csl_names(v: Any) -> str:
                              f"{n.get('firstName', '')}".strip(", "))
         return " and ".join(p for p in parts if p)
     return ""
+
+
+# ---------- T29: Zotero 写回 / arXiv 下载 / 实验对比 ----------
+
+def zotero_save(items: list) -> dict[str, Any]:
+    """把条目保存进本机 Zotero 库（connector API /connector/saveItems）。
+
+    items: [{title, authors("A and B"), year, doi, url}]（与文献卡片同构）。
+    """
+    if _offline():
+        return {"ok": False, "error": "离线模式（SCI_FORGE_OFFLINE=1）"}
+    clean = []
+    for c in items or []:
+        if not isinstance(c, dict) or not str(c.get("title", "")).strip():
+            continue
+        creators = [{"creatorType": "author",
+                     "firstName": p.split(",")[1].strip() if "," in p else "",
+                     "lastName": p.split(",")[0].strip()}
+                    for p in str(c.get("authors", "")).split(" and ") if p.strip()]
+        clean.append({
+            "itemType": "journalArticle",
+            "title": str(c["title"])[:300],
+            "creators": creators,
+            "date": str(c.get("year", "")),
+            "DOI": str(c.get("doi", "")),
+            "url": str(c.get("url", "")),
+            "publicationTitle": str(c.get("venue", "")),
+        })
+    if not clean:
+        return {"ok": False, "error": "无有效条目（需含 title）"}
+    url = "http://127.0.0.1:23119/connector/saveItems"
+    payload = json.dumps({"items": clean, "uri": "http://localhost/sciforge"}).encode()
+    try:
+        req = urllib.request.Request(
+            url, data=payload, method="POST",
+            headers={"Content-Type": "application/json",
+                     "User-Agent": "sciforge-agent/0.1"})
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            resp.read(65536)
+    except (urllib.error.URLError, OSError) as e:
+        return {"ok": False, "error": ("Zotero 本地写回不可达（需 Zotero 桌面端启动）: "
+                                       + str(e)[:80])}
+    return {"ok": True, "saved": len(clean), "provider": "zotero-local"}
+
+
+def arxiv_download(url_or_id: str, save_dir: str = "") -> dict[str, Any]:
+    """下载 arXiv PDF 到本地 papers 目录（返回路径，可接 parse/reproduce 链路）。"""
+    if _offline():
+        return {"ok": False, "error": "离线模式（SCI_FORGE_OFFLINE=1）"}
+    ref = str(url_or_id or "").strip()
+    m = re.search(r"(\d{4}\.\d{4,5})(v\d+)?", ref)
+    if not m:
+        return {"ok": False, "error": f"无法识别 arXiv ID: {ref[:60]}"}
+    aid = m.group(1)
+    pdf_url = f"https://arxiv.org/pdf/{aid}"
+    out_dir = Path(save_dir).expanduser() if save_dir else _DATA_DIR / "papers"
+    try:
+        out_dir.mkdir(parents=True, exist_ok=True)
+        out = out_dir / f"arxiv-{aid}.pdf"
+        req = urllib.request.Request(pdf_url, headers={"User-Agent": "sciforge-agent/0.1"})
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            data = resp.read(64 * 1024 * 1024)
+        if not data.startswith(b"%PDF"):
+            return {"ok": False, "error": "响应不是 PDF（可能被拦截）"}
+        out.write_bytes(data)
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        return {"ok": False, "error": f"下载失败: {type(e).__name__}: {str(e)[:100]}"}
+    return {"ok": True, "arxiv_id": aid, "path": str(out).replace("\\", "/"),
+            "bytes": len(data)}
+
+
+def experiment_compare(names: list = None) -> dict[str, Any]:
+    """实验对比报告：台账中各实验（或指定名）最近一次的 metrics → Markdown 对比表。"""
+    lst = experiment_list()
+    exps = lst.get("experiments", [])
+    if names:
+        want = {_norm(n) for n in names if str(n).strip()}
+        exps = [e for e in exps if _norm(e.get("name", "")) in want]
+    if not exps:
+        return {"ok": False, "error": "台账为空（先 experiment_log 登记）"}
+    latest: dict[str, dict] = {}
+    for e in exps:
+        latest[_norm(e.get("name", ""))] = e  # 台账按时间追加，后者覆盖
+    rows = list(latest.values())
+    metric_keys: list[str] = []
+    for e in rows:
+        for k in (e.get("metrics") or {}):
+            if k not in metric_keys:
+                metric_keys.append(k)
+    lines = ["| 实验 | " + " | ".join(metric_keys) + " | 时间 |",
+             "|" + "---|" * (len(metric_keys) + 2)]
+    for e in rows:
+        vals = [str((e.get("metrics") or {}).get(k, "—")) for k in metric_keys]
+        lines.append(f"| {e.get('name', '')} | " + " | ".join(vals) + f" | {e.get('at', '')} |")
+    return {"ok": True, "compared": len(rows), "metrics": metric_keys,
+            "markdown": "\n".join(lines)}
