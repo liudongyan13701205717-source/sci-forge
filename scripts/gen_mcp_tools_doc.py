@@ -68,6 +68,7 @@ GROUPS = [
                 "zotero_status")),
     ("交付与冲刺", ("research_sprint", "report_export", "md_to_latex", "perf_stats",
                   "papers_list")),
+    ("文献智能", ("bm25_search", "citation_network", "research_gaps", "overlap_matrix")),
 ]
 
 

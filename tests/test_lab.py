@@ -227,7 +227,7 @@ def test_t28_tools_registered_via_stdio():
                 "abstract_check", "deadline_add", "deadline_list",
                 "arxiv_search", "zotero_local"}
     assert expected <= names, f"缺少：{expected - names}"
-    assert len(names) == 127
+    assert len(names) == 131
     assert json.loads(r1)["brief"]["corpus_size"] == 0
     assert json.loads(r2)["ok"] is True
     assert json.loads(r3)["rows"] == 3
@@ -332,3 +332,72 @@ def test_papers_list(tmp_path, monkeypatch):
     (tmp_path / "papers" / "arxiv-2401.1.pdf").write_bytes(b"%PDF")
     r = lab.papers_list()
     assert r["count"] == 1 and "arxiv-2401.1" in r["papers"][0]["name"]
+
+
+def test_bm25_citation_gaps_overlap():
+    from sciforge.workbench import core_research as cr
+    docs = [{"id": "a", "text": "deep pruning methods for large language models"},
+            {"id": "b", "text": "structured pruning of transformer models"},
+            {"id": "c", "text": "quantum gravity survey"}]
+    r = cr.bm25_search("pruning models", docs)
+    assert r["ok"] and r["hits"][0]["id"] in ("a", "b")
+    assert r["hits"][0]["score"] > r["hits"][-1]["score"]
+    assert cr.bm25_search("x", [])["ok"] is False
+    cards = [
+        {"title": "Deep pruning methods", "authors": "Zhang, S.", "year": "2024", "doi": ""},
+        {"title": "Pruning transformer models", "authors": "Zhang, S.", "year": "2025", "doi": ""},
+        {"title": "Agent survey", "authors": "Li", "year": "2026", "doi": ""},
+    ]
+    net = cr.citation_network(cards)
+    assert net["ok"] and net["nodes"] == 3 and net["edges"] >= 1
+    assert net["core_papers"][0]["links"] >= 1
+    gaps = cr.research_gaps("pruning", cards)
+    assert gaps["ok"] and gaps["n_gaps"] >= 1
+    assert any("综述" in g or "survey" in g for g in gaps["gaps"])
+    om = cr.overlap_matrix(["deep pruning models rock", "deep pruning models rock!",
+                            "quantum fields"])
+    assert om["ok"] and om["high_pairs"][0]["a"] == 0 and om["high_pairs"][0]["b"] == 1
+    assert om["high_pairs"][0]["level"] == "高"
+    assert cr.overlap_matrix(["x"])["ok"] is False
+
+
+def test_t34_tools_registered_via_stdio():
+    import asyncio
+    import json
+    import os
+    import re
+
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    env = dict(os.environ)
+    env["PYTHONPATH"] = str(_PROJECT_ROOT) + os.pathsep + env.get("PYTHONPATH", "")
+    env["SCI_FORGE_OFFLINE"] = "1"
+    params = StdioServerParameters(
+        command=sys.executable, args=["-m", "sciforge.server"],
+        cwd=str(_PROJECT_ROOT), env=env)
+
+    def _text(content):
+        for b in content:
+            if getattr(b, "text", None) is not None:
+                return re.sub(r"\x1b\[[0-9;]*m", "", b.text)
+        return ""
+
+    async def _run():
+        async with stdio_client(params) as (r, w):
+            async with ClientSession(r, w) as s:
+                await s.initialize()
+                names = {t.name for t in (await s.list_tools()).tools}
+                r1 = _text((await s.call_tool("bm25_search", {
+                    "query": "pruning",
+                    "documents": [{"id": "a", "text": "pruning study"}]})).content)
+                r2 = _text((await s.call_tool("research_gaps", {
+                    "topic": "pruning",
+                    "cards": [{"title": "a survey", "year": "2026"}]})).content)
+                return names, r1, r2
+
+    names, r1, r2 = asyncio.run(_run())
+    assert {"bm25_search", "citation_network", "research_gaps", "overlap_matrix"} <= names
+    assert len(names) == 131
+    assert json.loads(r1)["hits"][0]["id"] == "a"
+    assert json.loads(r2)["ok"] is True

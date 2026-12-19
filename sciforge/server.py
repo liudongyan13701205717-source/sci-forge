@@ -2056,6 +2056,69 @@ def papers_list() -> dict:
 
 
 @mcp.tool()
+def bm25_search(query: str, documents: list, limit: int = 10) -> dict:
+    """BM25 文献语义检索（词频饱和+长度归一，强于子串匹配）。
+
+    Args:
+        query: 检索词（可多词）。
+        documents: [{id, text, ...任意元数据}]。
+        limit: 命中上限，默认 10。
+
+    Returns:
+        dict：{ok, hits: [{id, score, matched, doc}], total}。
+    """
+    from sciforge.workbench import core_research as _impl
+
+    return _impl.bm25_search(query, documents, limit=limit)
+
+
+@mcp.tool()
+def citation_network(cards: list) -> dict:
+    """引用网络：卡片间共享作者/标题词重合 → 边；按连接度排核心文献。
+
+    Args:
+        cards: [{title, authors, year, doi}]。
+
+    Returns:
+        dict：{ok, nodes, edges, core_papers: [{title, links}], isolated}。
+    """
+    from sciforge.workbench import core_research as _impl
+
+    return _impl.citation_network(cards)
+
+
+@mcp.tool()
+def research_gaps(topic: str, cards: list) -> dict:
+    """多维度缺口分析：年份断层/关键词盲区/来源单一/综述缺失。
+
+    Args:
+        topic: 研究主题。
+        cards: 文献卡片列表。
+
+    Returns:
+        dict：{ok, gaps: [...], n_gaps}。
+    """
+    from sciforge.workbench import core_research as _impl
+
+    return _impl.research_gaps(topic, cards)
+
+
+@mcp.tool()
+def overlap_matrix(texts: list) -> dict:
+    """N 篇文本两两 3-gram 重合矩阵（≤12 篇），高重合对预警。
+
+    Args:
+        texts: 文本数组。
+
+    Returns:
+        dict：{ok, high_pairs: [{a, b, jaccard, level}], n_alerts}。
+    """
+    from sciforge.workbench import core_research as _impl
+
+    return _impl.overlap_matrix(texts)
+
+
+@mcp.tool()
 def research_templates() -> dict:
     """列出内置科研模板（综述/实证/方法/复现/开题/预注册），含章节骨架与引导消息。
 
