@@ -324,7 +324,7 @@ def test_agent_tools_registered_via_stdio(tmp_path):
     expected = {"read", "write", "edit", "shell", "glob", "grep",
                 "web_fetch", "web_search"}
     assert expected <= names, f"缺少：{expected - names}"
-    assert len(names) == 119
+    assert len(names) == 122
     assert json.loads(r1)["message"].startswith("Created file successfully:")
     assert "1: 第一行" in json.loads(r2)["content"]
     assert json.loads(r3)["replacements"] == 1

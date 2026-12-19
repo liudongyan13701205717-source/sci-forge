@@ -1,7 +1,7 @@
-# MCP 工具清单（119 个）
+# MCP 工具清单（122 个）
 
 > 本文档由 `scripts/gen_mcp_tools_doc.py` 从 `sciforge/server.py` 生成。
-> 静态扫描 `@mcp.tool()` 计 119 个，运行时 `mcp.list_tools()` 计 119 个，两侧一致；不一致时脚本报错退出。
+> 静态扫描 `@mcp.tool()` 计 122 个，运行时 `mcp.list_tools()` 计 122 个，两侧一致；不一致时脚本报错退出。
 > 重新生成：`python scripts/gen_mcp_tools_doc.py --write`
 
 ## 工具总表
@@ -105,6 +105,9 @@
 | 117 | `zotero_save` | 文献条目写回本机 Zotero（connector API）。 | items | dict |
 | 118 | `arxiv_download` | arXiv PDF 下载（可接 parse/reproduce 链路）。 | url_or_id, save_dir | dict |
 | 119 | `experiment_compare` | 实验 metrics → Markdown 对比表。 | names | dict |
+| 120 | `arxiv_pipeline` | 一键链：检索 →（可选）下载第一篇 PDF。 | query, limit, download_top | dict |
+| 121 | `experiment_report` | 实验对比表 + 趋势序列。 | names | dict |
+| 122 | `zotero_status` | 工作台卡片与 Zotero 库同步状态比对。 | cards | dict |
 | 101-116 | T28 真实世界工具集：`research_pipeline`（开题编排）/`citation_extract`（引文提取）/`text_overlap`（重合检测）/`gantt_plan`（排期甘特）/`hypothesis_list`·`hypothesis_update`（假设追踪）/`data_profile`（CSV 体检）/`experiment_log`·`experiment_list`（实验台账）/`df_to_latex`（booktabs 表格）/`email_draft`（学术邮件）/`abstract_check`（摘要体检）/`deadline_add`·`deadline_list`（截稿倒计时）/`arxiv_search`（arXiv API）/`zotero_local`（Zotero 本地 API）。参数见各工具 docstring。 | — | dict |
 | 79 | `research_templates` | 内置科研模板（综述/实证/方法/复现/开题/预注册），含章节骨架与引导消息。 | - | dict |
 | 80 | `research_template` | 取单个模板完整内容。 | id | dict |
@@ -705,5 +708,5 @@ Returns: dict：{ok, disciplines, count}。
 import asyncio
 from sciforge.server import mcp
 tools = asyncio.run(mcp.list_tools())
-assert len(tools) == 119
+assert len(tools) == 122
 ```

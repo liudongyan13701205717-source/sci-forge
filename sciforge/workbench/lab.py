@@ -17,7 +17,7 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-from sciforge.workbench.archive import _norm, archive_search, lit_merge  # noqa: F401
+from sciforge.workbench.archive import _norm, _title_key, archive_search, lit_merge  # noqa: F401
 
 _DATA_DIR = Path.home() / ".sciforge-desktop"
 
@@ -573,3 +573,61 @@ def experiment_compare(names: list = None) -> dict[str, Any]:
         lines.append(f"| {e.get('name', '')} | " + " | ".join(vals) + f" | {e.get('at', '')} |")
     return {"ok": True, "compared": len(rows), "metrics": metric_keys,
             "markdown": "\n".join(lines)}
+
+
+# ---------- T30: 一键链 / 实验报告 / Zotero 同步状态 ----------
+
+def arxiv_pipeline(query: str, limit: int = 5,
+                   download_top: bool = False) -> dict[str, Any]:
+    """一键链：arXiv 检索 → （可选）下载第一篇 PDF → 返回可接 parse/引用提取的结果。"""
+    r = arxiv_search(query, limit=limit)
+    if not r.get("ok"):
+        return r
+    out: dict[str, Any] = {"ok": True, "query": query, "results": r["results"],
+                           "count": r["count"]}
+    if download_top and r["results"]:
+        dl = arxiv_download(r["results"][0]["url"] or "")
+        out["download"] = dl
+        if dl.get("ok"):
+            out["pdf_path"] = dl["path"]
+    return out
+
+
+def experiment_report(names: list = None) -> dict[str, Any]:
+    """实验报告：对比表 + 趋势数据（每次 run 的指标按时间序列，供画曲线）。"""
+    lst = experiment_list()
+    exps = lst.get("experiments", [])
+    if names:
+        want = {_norm(n) for n in names if str(n).strip()}
+        exps = [e for e in exps if _norm(e.get("name", "")) in want]
+    if not exps:
+        return {"ok": False, "error": "台账为空（先 experiment_log 登记）"}
+    series: dict[str, dict[str, list]] = {}
+    for e in exps:
+        n = e.get("name", "")
+        at = e.get("at", "")
+        for k, v in (e.get("metrics") or {}).items():
+            series.setdefault(k, {}).setdefault(n, []).append(
+                {"at": at, "value": v})
+    cmp_r = experiment_compare(names)
+    return {"ok": True, "compare": cmp_r.get("markdown", ""),
+            "series": series, "total_runs": len(exps)}
+
+
+def zotero_status(cards: list) -> dict[str, Any]:
+    """双向同步状态：比对工作台卡片与 Zotero 库（DOI/标题归一），标记已同步项。"""
+    z = zotero_local(limit=100)
+    if not z.get("ok"):
+        return {"ok": False, "error": z.get("error", "Zotero 不可达")}
+    zkeys = {_norm(c.get("doi", "")) for c in z.get("cards", []) if c.get("doi")}
+    zkeys |= {_title_key(c.get("title", "")) for c in z.get("cards", [])}
+    out = []
+    synced = 0
+    for c in cards or []:
+        doi = _norm(c.get("doi", ""))
+        in_z = (doi and doi in zkeys) or _title_key(c.get("title", "")) in zkeys
+        if in_z:
+            synced += 1
+        out.append({"title": c.get("title", ""), "in_zotero": in_z})
+    return {"ok": True, "count": len(out), "synced": synced,
+            "cards": out}

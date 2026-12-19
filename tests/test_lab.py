@@ -197,7 +197,7 @@ def test_t28_tools_registered_via_stdio():
                 "abstract_check", "deadline_add", "deadline_list",
                 "arxiv_search", "zotero_local"}
     assert expected <= names, f"缺少：{expected - names}"
-    assert len(names) == 119
+    assert len(names) == 122
     assert json.loads(r1)["brief"]["corpus_size"] == 0
     assert json.loads(r2)["ok"] is True
     assert json.loads(r3)["rows"] == 3
@@ -234,3 +234,40 @@ def test_experiment_compare(tmp_path, monkeypatch):
     assert r2["compared"] == 1
     monkeypatch.setattr(lab, "_store", lambda n: tmp_path / "nope" / n)
     assert lab.experiment_compare()["ok"] is False
+
+
+def test_arxiv_pipeline(monkeypatch):
+    monkeypatch.setenv("SCI_FORGE_OFFLINE", "1")
+    assert lab.arxiv_pipeline("x")["ok"] is False
+    monkeypatch.setenv("SCI_FORGE_OFFLINE", "0")
+    fake = {"ok": True, "count": 1, "results": [{"title": "A", "url": "https://arxiv.org/abs/2401.12345"}]}
+    monkeypatch.setattr(lab, "arxiv_search", lambda q, limit: fake)
+    monkeypatch.setattr(lab, "arxiv_download",
+                        lambda ref, save_dir="": {"ok": True, "path": "/tmp/a.pdf", "bytes": 1})
+    r = lab.arxiv_pipeline("pruning", download_top=True)
+    assert r["ok"] and r["pdf_path"] == "/tmp/a.pdf"
+
+
+def test_experiment_report(tmp_path, monkeypatch):
+    monkeypatch.setattr(lab, "_store", lambda n: tmp_path / n)
+    lab.experiment_log("exp1", metrics={"acc": 0.9})
+    lab.experiment_log("exp1", metrics={"acc": 0.92})
+    r = lab.experiment_report()
+    assert r["ok"] and r["total_runs"] == 2
+    assert r["series"]["acc"]["exp1"][1]["value"] == 0.92
+    assert "exp1" in r["compare"]
+    monkeypatch.setattr(lab, "_store", lambda n: tmp_path / "nope" / n)
+    assert lab.experiment_report()["ok"] is False
+
+
+def test_zotero_status(monkeypatch):
+    monkeypatch.setenv("SCI_FORGE_OFFLINE", "0")
+    monkeypatch.setattr(lab, "zotero_local", lambda limit=100: {
+        "ok": True, "cards": [{"title": "Deep Pruning", "doi": "10.1/x"}]})
+    r = lab.zotero_status([
+        {"title": "Deep Pruning", "doi": "10.1/x"},
+        {"title": "Other", "doi": ""}])
+    assert r["ok"] and r["synced"] == 1 and r["cards"][0]["in_zotero"] is True
+    assert r["cards"][1]["in_zotero"] is False
+    monkeypatch.setattr(lab, "zotero_local", lambda limit=100: {"ok": False, "error": "x"})
+    assert lab.zotero_status([])["ok"] is False

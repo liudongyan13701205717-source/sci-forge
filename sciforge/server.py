@@ -1935,6 +1935,53 @@ def experiment_compare(names: list = None) -> dict:
 
 
 @mcp.tool()
+def arxiv_pipeline(query: str, limit: int = 5, download_top: bool = False) -> dict:
+    """一键链：arXiv 检索 →（可选）下载第一篇 PDF → 结果可接 parse/引用提取。
+
+    Args:
+        query: 检索词。
+        limit: 结果上限 1-20，默认 5。
+        download_top: 是否下载第一篇 PDF（默认 false）。
+
+    Returns:
+        dict：{ok, results, count, download?, pdf_path?}。
+    """
+    from sciforge.workbench import lab as _impl
+
+    return _impl.arxiv_pipeline(query, limit=limit, download_top=download_top)
+
+
+@mcp.tool()
+def experiment_report(names: list = None) -> dict:
+    """实验报告：对比表 + 趋势数据（每次 run 的指标时间序列，供画曲线）。
+
+    Args:
+        names: 实验名列表（缺省=全部）。
+
+    Returns:
+        dict：{ok, compare, series: {metric: {name: [{at, value}]}}, total_runs}。
+    """
+    from sciforge.workbench import lab as _impl
+
+    return _impl.experiment_report(names)
+
+
+@mcp.tool()
+def zotero_status(cards: list) -> dict:
+    """双向同步状态：比对工作台卡片与 Zotero 库（DOI/标题），标记已同步项。
+
+    Args:
+        cards: 工作台文献卡片列表。
+
+    Returns:
+        dict：{ok, count, synced, cards: [{title, in_zotero}]}。
+    """
+    from sciforge.workbench import lab as _impl
+
+    return _impl.zotero_status(cards)
+
+
+@mcp.tool()
 def research_templates() -> dict:
     """列出内置科研模板（综述/实证/方法/复现/开题/预注册），含章节骨架与引导消息。
 

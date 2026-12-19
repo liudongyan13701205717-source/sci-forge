@@ -64,7 +64,8 @@ GROUPS = [
                   "hypothesis_update", "email_draft", "abstract_check",
                   "deadline_add", "deadline_list")),
     ("真实接入", ("arxiv_search", "zotero_local", "zotero_save", "arxiv_download",
-                "experiment_compare")),
+                "experiment_compare", "arxiv_pipeline", "experiment_report",
+                "zotero_status")),
 ]
 
 

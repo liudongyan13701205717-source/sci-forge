@@ -113,7 +113,7 @@ def test_workbench_tools_registered_via_stdio():
     expected = {"research_templates", "research_template", "latex_outline",
                 "bibtex_from_metadata", "review_prompt", "session_search"}
     assert expected <= names, f"缺少：{expected - names}"
-    assert len(names) == 119
+    assert len(names) == 122
     assert len(json.loads(r1)["templates"]) == 6
     assert json.loads(r2)["sections"] == 2
     assert json.loads(r3)["bibtex"].startswith("@")
