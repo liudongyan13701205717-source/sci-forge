@@ -205,7 +205,7 @@ With nothing configured, tools such as `ideate_paper` / `write_section` / `peer_
 
 ## MCP tool catalogue (131 tools)
 
-> The static `@mcp.tool()` decorator count is 75 and the runtime `mcp.list_tools()` count is also 75 — they agree. There are additionally 2 resources: the static `science://databases` and the parameterised template `science://databases/{domain}`.
+> The static `@mcp.tool()` decorator count is 131 and the runtime `mcp.list_tools()` count is also 131 — they agree. There are additionally 2 resources: the static `science://databases` and the parameterised template `science://databases/{domain}`.
 > Per-tool parameter signatures and behavioural details live in [docs/mcp-tools.md](./docs/mcp-tools.md).
 
 ### Reproduce line (2)
@@ -466,7 +466,7 @@ This repository, `sci-forge`, is the **MCP edition** (core library + server). It
 | Dimension | `sci-forge` (this repo, MCP edition) | `sciforge-desktop` (desktop edition) |
 | --- | --- | --- |
 | Role | Core library + MCP stdio server | Desktop GUI client + local agent tools |
-| Provides | 75 MCP tools, 2 MCP resources, 1538 disciplines, 46 connectors | 6 local agent tools, session storage, GUI shell |
+| Provides | 131 MCP tools, 1538 disciplines, 46 connectors | 136 built-in tools, session storage, graphical agent |
 | Python dependency | `mcp>=1.29.0` | `PySide6>=6.6` |
 | Command | `sci-forge` | `sciforge-desktop` |
 | Communication role | The callee (stdio server) | The caller (JSON-RPC 2.0 over stdio) |
@@ -489,7 +489,7 @@ The following are **planned directions**; they are not scheduled and carry no co
 
 - A registry of 1538 disciplines (the Discipline v2 field system)
 - 46 scientific database connectors across 7 domains
-- 75 MCP tools + 2 MCP resources
+- 131 MCP tools + 2 MCP resources
 - Closed loops along six lines: reproduce / write / research / review-and-verify / deliver / scientific data
 - 268 pytest cases (the v2 regression baseline)
 - Key-free core paths with optional LLM enhancement
