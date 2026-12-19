@@ -4,6 +4,8 @@
 
 **One MCP, the entire research pipeline from "an idea" to "a submitted paper"**
 
+> 🖥️ **Want a graphical interface?** The same core ships as an independent desktop app → **[sciforge-desktop](https://github.com/liudongyan13701205717-source/sciforge-desktop/releases)** (installer, no Python/MCP needed)
+
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](./LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](./pyproject.toml)
 [![MCP Tools](https://img.shields.io/badge/MCP%20tools-75-green.svg)](./docs/mcp-tools.md)
@@ -47,7 +49,7 @@ It is not a chatbot and not a prompt template — it is a resident process: **pa
 
 - [Quickstart](#quickstart)
 - [Architecture](#architecture)
-- [MCP tool catalogue](#mcp-tool-catalogue-75-tools)
+- [MCP tool catalogue](#mcp-tool-catalogue-131-tools)
 - [Discipline coverage](#discipline-coverage-1538-disciplines)
 - [Scientific data connectors](#scientific-data-connectors-46-connectors)
 - [Relationship to the desktop edition](#relationship-to-the-desktop-edition-two-repositories)
@@ -139,7 +141,7 @@ A fuller end-to-end walkthrough lives in [docs/quickstart.md](./docs/quickstart.
                         ┌───────────────────▼─────────────────────┐
                         │  sciforge/server.py                      │
                         │  FastMCP("sci-forge")                    │
-                        │  75 @mcp.tool  +  2 @mcp.resource        │
+                        │  131 @mcp.tool + 2 @mcp.resource        │
                         └──┬───┬───┬───┬───┬───┬───┬───┬───┬───┬───┘
        ┌────────────────────┘   │   │   │   │   │   │   │   │   └──────────────┐
        ▼                        ▼   │   │   │   │   │   │   ▼                  ▼
@@ -201,7 +203,7 @@ With nothing configured, tools such as `ideate_paper` / `write_section` / `peer_
 
 ---
 
-## MCP tool catalogue (75 tools)
+## MCP tool catalogue (131 tools)
 
 > The static `@mcp.tool()` decorator count is 75 and the runtime `mcp.list_tools()` count is also 75 — they agree. There are additionally 2 resources: the static `science://databases` and the parameterised template `science://databases/{domain}`.
 > Per-tool parameter signatures and behavioural details live in [docs/mcp-tools.md](./docs/mcp-tools.md).
