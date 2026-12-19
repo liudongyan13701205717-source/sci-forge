@@ -762,11 +762,14 @@ def get_discipline(name: str) -> dict:
     from dataclasses import asdict
 
     from sciforge.disciplines import get_discipline as _impl
+    from sciforge.formal.lean import is_lean_capable
 
     d = _impl(name)
     if d is None:
         return {"ok": False, "error": f"未知学科: {name}"}
-    return {"ok": True, "discipline": asdict(d)}
+    out = {"ok": True, "discipline": asdict(d)}
+    out["discipline"]["formal_lean"] = is_lean_capable(d.name)
+    return out
 
 
 @mcp.tool()
@@ -1353,6 +1356,55 @@ def screening_triage(paper_id: str, records: list,
 
     return triage(paper_id=paper_id, layout=_layout_for(paper_id),
                   records=records, saturation_window=saturation_window)
+
+
+@mcp.tool()
+def lean_check(code: str, timeout: int = 60) -> dict:
+    """Lean 4 形式化验证：对给出的 Lean 代码做真实编译校验，返回结构化诊断。
+
+    Args:
+        code: 完整的 Lean 4 代码（可含 import/def/theorem）。
+        timeout: 编译超时秒数，默认 60。
+
+    Returns:
+        dict：{ok, degraded, timed_out, diagnostics: [{severity, line, col, message}],
+        elapsed_ms, lean_version, message}。Lean 未安装时 degraded=True 并给出安装指引。
+    """
+    from sciforge.formal.lean import lean_check as _impl
+
+    return _impl(code, timeout=timeout)
+
+
+@mcp.tool()
+def lean_scaffold(statement: str, context: str = "") -> dict:
+    """把定理的自然语言陈述转成 Lean 4 定理骨架（:= by sorry，供人工补证明）。
+
+    Args:
+        statement: 定理的自然语言陈述。
+        context: 可选背景说明（写进注释）。
+
+    Returns:
+        dict：{ok, scaffold: Lean 4 代码文本}。纯文本转换，不联网。
+    """
+    from sciforge.formal.lean import lean_scaffold as _impl
+
+    try:
+        return {"ok": True, "scaffold": _impl(statement, context=context)}
+    except ValueError as e:
+        return {"ok": False, "error": str(e)}
+
+
+@mcp.tool()
+def lean_capable_disciplines() -> dict:
+    """列出适用 Lean 4 形式化验证的学科（数学/计算机/逻辑/统计/运筹等）。
+
+    Returns:
+        dict：{ok, disciplines: [学科名列表], count}。
+    """
+    from sciforge.formal.lean import LEAN_CAPABLE_DISCIPLINES
+
+    names = sorted(LEAN_CAPABLE_DISCIPLINES)
+    return {"ok": True, "disciplines": names, "count": len(names)}
 
 
 def run() -> None:
