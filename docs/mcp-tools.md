@@ -1,7 +1,7 @@
-# MCP 工具清单（92 个）
+# MCP 工具清单（96 个）
 
 > 本文档由 `scripts/gen_mcp_tools_doc.py` 从 `sciforge/server.py` 生成。
-> 静态扫描 `@mcp.tool()` 计 92 个，运行时 `mcp.list_tools()` 计 92 个，两侧一致；不一致时脚本报错退出。
+> 静态扫描 `@mcp.tool()` 计 96 个，运行时 `mcp.list_tools()` 计 96 个，两侧一致；不一致时脚本报错退出。
 > 重新生成：`python scripts/gen_mcp_tools_doc.py --write`
 
 ## 工具总表
@@ -94,6 +94,10 @@
 | 90 | `grep` | 递归内容搜索（正则/字面量，默认大小写不敏感）。 | pattern, path, include, literal, case_sensitive, context | dict |
 | 91 | `web_fetch` | 抓取网页 → markdown/text/html 三格式（HTML→Markdown）。 | url, timeout, format | dict |
 | 92 | `web_search` | 通用网页搜索（DuckDuckGo 免 key 兜底）。 | query, limit | dict |
+| 93 | `skill_list` | 列出已安装 Skill（桌面 skill_install 的存储）。 | - | dict |
+| 94 | `skill_read` | 读 Skill 全文（SKILL.md，供按需加载流程）。 | name | dict |
+| 95 | `bibtex_import` | 解析 BibTeX 文本（Zotero 导出 .bib）→ 文献卡片。 | bibtex_text | dict |
+| 96 | `review_align` | 审稿意见与原文逐句对照（Top1 句 + 行号 + 重合度）。 | text, comments | dict |
 | 79 | `research_templates` | 内置科研模板（综述/实证/方法/复现/开题/预注册），含章节骨架与引导消息。 | - | dict |
 | 80 | `research_template` | 取单个模板完整内容。 | id | dict |
 | 81 | `latex_outline` | LaTeX 章节结构大纲（section/subsection/subsubsection，带行号）。 | tex | dict |
@@ -693,5 +697,5 @@ Returns: dict：{ok, disciplines, count}。
 import asyncio
 from sciforge.server import mcp
 tools = asyncio.run(mcp.list_tools())
-assert len(tools) == 92
+assert len(tools) == 96
 ```

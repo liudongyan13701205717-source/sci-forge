@@ -54,7 +54,8 @@ GROUPS = [
                    "web_fetch", "web_search")),
     ("形式化验证", ("lean_",)),
     ("研究工作台", ("research_templates", "research_template", "latex_outline",
-                   "bibtex_from_metadata", "review_prompt", "session_search")),
+                   "bibtex_from_metadata", "review_prompt", "session_search",
+                   "skill_list", "skill_read", "bibtex_import", "review_align")),
 ]
 
 
