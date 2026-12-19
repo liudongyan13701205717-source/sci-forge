@@ -197,7 +197,7 @@ def test_t28_tools_registered_via_stdio():
                 "abstract_check", "deadline_add", "deadline_list",
                 "arxiv_search", "zotero_local"}
     assert expected <= names, f"缺少：{expected - names}"
-    assert len(names) == 122
+    assert len(names) == 124
     assert json.loads(r1)["brief"]["corpus_size"] == 0
     assert json.loads(r2)["ok"] is True
     assert json.loads(r3)["rows"] == 3
@@ -271,3 +271,25 @@ def test_zotero_status(monkeypatch):
     assert r["cards"][1]["in_zotero"] is False
     monkeypatch.setattr(lab, "zotero_local", lambda limit=100: {"ok": False, "error": "x"})
     assert lab.zotero_status([])["ok"] is False
+
+
+def test_research_sprint():
+    r = lab.research_sprint("剪枝 pruning", {"lit_cards": [
+        {"title": "pruning survey", "year": "2024"}]}, weeks=10)
+    assert r["ok"] and r["total_weeks"] == 10
+    assert len(r["plan"]) == 4 and len(r["actions"]) == 5
+    assert "# 研究冲刺：剪枝 pruning" in r["markdown"]
+    assert lab.research_sprint("")["ok"] is False
+
+
+def test_report_export(tmp_path, monkeypatch):
+    monkeypatch.setattr(lab, "_DATA_DIR", tmp_path)
+    r = lab.report_export("# 标题\n\n- 要点 **加粗**", "my-report", fmt="html")
+    assert r["ok"] and r["path"].endswith("my-report.html")
+    html_text = Path(r["path"]).read_text(encoding="utf-8")
+    assert "<h1>标题</h1>" in html_text and "<strong>加粗</strong>" in html_text
+    assert Path(r["md_path"]).is_file()
+    r2 = lab.report_export("# T", "x2", fmt="md")
+    assert r2["fmt"] == "md" and r2["path"].endswith("x2.md")
+    assert lab.report_export("")["ok"] is False
+    assert lab.report_export("# T", fmt="docx")["ok"] is False

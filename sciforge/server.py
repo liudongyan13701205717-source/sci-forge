@@ -1982,6 +1982,40 @@ def zotero_status(cards: list) -> dict:
 
 
 @mcp.tool()
+def research_sprint(topic: str, corpus: dict = None, weeks: int = 12) -> dict:
+    """研究冲刺编排：pipeline 简报 + 排期骨架 + 行动清单，一次给出可执行开题包。
+
+    Args:
+        topic: 研究主题。
+        corpus: {lit_cards, notes}（可选）。
+        weeks: 冲刺总周数，默认 12。
+
+    Returns:
+        dict：{ok, brief, plan: [...], actions: [...], markdown}。
+    """
+    from sciforge.workbench import lab as _impl
+
+    return _impl.research_sprint(topic, corpus, weeks=weeks)
+
+
+@mcp.tool()
+def report_export(markdown: str, filename: str = "report", fmt: str = "html") -> dict:
+    """把 Markdown 报告落盘为 .md / .html（html 带样式，双击即看）。
+
+    Args:
+        markdown: 报告 Markdown 全文。
+        filename: 文件名主干（默认 report）。
+        fmt: md 或 html，默认 html。
+
+    Returns:
+        dict：{ok, path, md_path?}。
+    """
+    from sciforge.workbench import lab as _impl
+
+    return _impl.report_export(markdown, filename=filename, fmt=fmt)
+
+
+@mcp.tool()
 def research_templates() -> dict:
     """列出内置科研模板（综述/实证/方法/复现/开题/预注册），含章节骨架与引导消息。
 

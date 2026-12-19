@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import csv
+import html
 import io
 import json
 import re
@@ -631,3 +632,94 @@ def zotero_status(cards: list) -> dict[str, Any]:
         out.append({"title": c.get("title", ""), "in_zotero": in_z})
     return {"ok": True, "count": len(out), "synced": synced,
             "cards": out}
+
+
+# ---------- T31: 研究冲刺编排 / 报告导出 ----------
+
+def research_sprint(topic: str, corpus: dict | None = None,
+                    weeks: int = 12) -> dict[str, Any]:
+    """研究冲刺：pipeline 简报 + 排期骨架 + 行动清单，一次给出可执行开题包。"""
+    brief = research_pipeline(topic, corpus)
+    if not brief.get("ok"):
+        return brief
+    b = brief["brief"]
+    plan = gantt_plan([
+        {"name": "文献深读与缺口确认", "weeks": max(1, weeks // 4)},
+        {"name": "方法/假设定型", "weeks": max(1, weeks // 6), "milestone": True},
+        {"name": "实现与实验", "weeks": max(2, weeks // 2)},
+        {"name": "写作与投稿", "weeks": max(1, weeks // 4)},
+    ])
+    actions = [
+        "1. 用 science_search / arxiv_search 补充检索（当前语料 " + str(b["corpus_size"]) + " 篇）",
+        "2. 用 bibtex_import / citation_extract 建库，lit_merge 去重",
+        "3. 用 hypothesis_update 登记核心假设（H1…）",
+        "4. 用 experiment_log 记录每次实验，experiment_compare 对比",
+        "5. 写作期用 abstract_check / df_to_latex / email_draft",
+    ]
+    md = "\n".join([
+        f"# 研究冲刺：{topic}", "",
+        "## 现状", f"- 语料 {b['corpus_size']} 篇（覆盖 {b['year_coverage']}），"
+        f"代表文献 {len(b['top_papers'])} 篇", "",
+        "## 排期（共 " + str(plan.get("total_weeks", weeks)) + " 周）", "",
+        "## 行动清单", *actions,
+    ])
+    return {"ok": True, "brief": b, "plan": plan.get("tasks", []),
+            "total_weeks": plan.get("total_weeks"), "actions": actions,
+            "markdown": md}
+
+
+def report_export(markdown: str, filename: str = "report",
+                  fmt: str = "html") -> dict[str, Any]:
+    """把 Markdown 报告落盘为 .md / .html（html 带极简样式，双击即看）。"""
+    md = str(markdown or "")
+    if not md.strip():
+        return {"ok": False, "error": "内容为空"}
+    fmt = str(fmt or "html").strip().lower()
+    if fmt not in ("md", "html"):
+        return {"ok": False, "error": "fmt 须为 md 或 html"}
+    stem = re.sub(r"[^a-zA-Z0-9_-]", "", str(filename or "report"))[:40] or "report"
+    out_dir = _DATA_DIR / "tool-output"
+    try:
+        out_dir.mkdir(parents=True, exist_ok=True)
+        p_md = out_dir / f"{stem}.md"
+        p_md.write_text(md, encoding="utf-8")
+        if fmt == "md":
+            return {"ok": True, "path": str(p_md).replace("\\", "/"), "fmt": "md"}
+        # md → html（零依赖：标题/列表/代码/粗体/段落）
+        def _md_line(ln: str) -> str:
+            ln = html.escape(ln)
+            if ln.startswith("### "):
+                return f"<h3>{ln[4:]}</h3>"
+            if ln.startswith("## "):
+                return f"<h2>{ln[3:]}</h2>"
+            if ln.startswith("# "):
+                return f"<h1>{ln[2:]}</h1>"
+            if ln.startswith("- "):
+                return f"<li>{_inline(ln[2:])}</li>"
+            if ln.startswith("> "):
+                return f"<blockquote>{_inline(ln[2:])}</blockquote>"
+            if re.fullmatch(r"\s*", ln):
+                return ""
+            return f"<p>{_inline(ln)}</p>"
+
+        def _inline(s: str) -> str:
+            s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
+            s = re.sub(r"`(.+?)`", r"<code>\1</code>", s)
+            return s
+
+        body = "\n".join(_md_line(ln) for ln in md.split("\n"))
+        html_doc = ("<!doctype html><meta charset='utf-8'>"
+                    "<title>sciforge report</title>"
+                    "<style>body{font-family:Georgia,serif;max-width:760px;"
+                    "margin:40px auto;line-height:1.6;padding:0 16px}"
+                    "code{background:#f2f2f2;padding:1px 4px;border-radius:3px}"
+                    "blockquote{border-left:3px solid #ccc;margin-left:0;"
+                    "padding-left:12px;color:#555}"
+                    "table{border-collapse:collapse}td,th{border:1px solid #999;"
+                    "padding:2px 8px}</style>") + body
+        p_html = out_dir / f"{stem}.html"
+        p_html.write_text(html_doc, encoding="utf-8")
+        return {"ok": True, "fmt": "html", "path": str(p_html).replace("\\", "/"),
+                "md_path": str(p_md).replace("\\", "/")}
+    except OSError as e:
+        return {"ok": False, "error": f"{type(e).__name__}: {e}"}
