@@ -145,7 +145,7 @@ def test_new_tools_registered_via_stdio():
 
     names, r1, r2, r3 = asyncio.run(_run())
     assert {"skill_list", "skill_read", "bibtex_import", "review_align"} <= names
-    assert len(names) == 126
+    assert len(names) == 127
     assert json.loads(r1)["ok"] is True
     assert json.loads(r2)["count"] == 2
     assert json.loads(r3)["count"] == 1

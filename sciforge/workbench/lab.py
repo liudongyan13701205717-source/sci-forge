@@ -809,3 +809,22 @@ def perf_stats() -> dict[str, Any]:
     rows.sort(key=lambda r: -r["avg_ms"])
     return {"ok": True, "count": len(rows), "tools": rows[:20],
             "note": "" if lines else "暂无性能记录（桌面端会自动记录）"}
+
+
+# ---------- T33: 论文库列表 ----------
+
+def papers_list() -> dict[str, Any]:
+    """列出已下载的 arXiv PDF（供 parse/reproduce/阅读链路选取）。"""
+    d = _DATA_DIR / "papers"
+    if not d.is_dir():
+        return {"ok": True, "count": 0, "papers": [], "note": "暂无下载（arxiv_download）"}
+    papers = []
+    for f in sorted(d.glob("*.pdf"), key=lambda x: -x.stat().st_mtime):
+        try:
+            stat = f.stat()
+        except OSError:
+            continue
+        papers.append({"name": f.name, "path": str(f).replace("\\", "/"),
+                       "bytes": stat.st_size,
+                       "modified": time.strftime("%Y-%m-%d", time.localtime(stat.st_mtime))})
+    return {"ok": True, "count": len(papers), "papers": papers[:50]}

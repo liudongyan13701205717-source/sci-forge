@@ -227,7 +227,7 @@ def test_t28_tools_registered_via_stdio():
                 "abstract_check", "deadline_add", "deadline_list",
                 "arxiv_search", "zotero_local"}
     assert expected <= names, f"缺少：{expected - names}"
-    assert len(names) == 126
+    assert len(names) == 127
     assert json.loads(r1)["brief"]["corpus_size"] == 0
     assert json.loads(r2)["ok"] is True
     assert json.loads(r3)["rows"] == 3
@@ -323,3 +323,12 @@ def test_report_export(tmp_path, monkeypatch):
     assert r2["fmt"] == "md" and r2["path"].endswith("x2.md")
     assert lab.report_export("")["ok"] is False
     assert lab.report_export("# T", fmt="docx")["ok"] is False
+
+
+def test_papers_list(tmp_path, monkeypatch):
+    monkeypatch.setattr(lab, "_DATA_DIR", tmp_path)
+    assert lab.papers_list()["count"] == 0
+    (tmp_path / "papers").mkdir()
+    (tmp_path / "papers" / "arxiv-2401.1.pdf").write_bytes(b"%PDF")
+    r = lab.papers_list()
+    assert r["count"] == 1 and "arxiv-2401.1" in r["papers"][0]["name"]

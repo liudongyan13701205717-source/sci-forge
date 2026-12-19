@@ -66,7 +66,8 @@ GROUPS = [
     ("真实接入", ("arxiv_search", "zotero_local", "zotero_save", "arxiv_download",
                 "experiment_compare", "arxiv_pipeline", "experiment_report",
                 "zotero_status")),
-    ("交付与冲刺", ("research_sprint", "report_export", "md_to_latex", "perf_stats")),
+    ("交付与冲刺", ("research_sprint", "report_export", "md_to_latex", "perf_stats",
+                  "papers_list")),
 ]
 
 

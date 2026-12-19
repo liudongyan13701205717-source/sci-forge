@@ -2044,6 +2044,18 @@ def perf_stats() -> dict:
 
 
 @mcp.tool()
+def papers_list() -> dict:
+    """列出已下载的 arXiv PDF（~/.sciforge-desktop/papers/，供 parse/reproduce 选取）。
+
+    Returns:
+        dict：{ok, papers: [{name, path, bytes, modified}]}。
+    """
+    from sciforge.workbench import lab as _impl
+
+    return _impl.papers_list()
+
+
+@mcp.tool()
 def research_templates() -> dict:
     """列出内置科研模板（综述/实证/方法/复现/开题/预注册），含章节骨架与引导消息。
 
