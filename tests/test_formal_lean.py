@@ -106,3 +106,13 @@ def test_is_lean_capable_math_true():
 
 def test_is_lean_capable_history_false():
     assert lean_mod.is_lean_capable("history") is False
+
+
+def test_parse_diagnostics_windows_drive_path():
+    """Windows 绝对路径（含盘符冒号）不破坏解析。"""
+    ds = parse_diagnostics(
+        r"C:\Users\Fisher\AppData\Local\Temp\tmp1.lean:1:0: error: Not a definitional equality"
+    )
+    assert len(ds) == 1
+    assert ds[0]["line"] == 1 and ds[0]["severity"] == "error"
+    assert "definitional" in ds[0]["message"]
