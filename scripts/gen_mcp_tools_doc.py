@@ -51,6 +51,7 @@ GROUPS = [
     ("证据权重与源约束", ("evidence_grade", "grounded_compose")),
     ("监测与分流", ("retraction_watch", "citation_context", "evidence_alert",
                    "discovery_curve", "credibility_score")),
+    ("形式化验证", ("lean_",)),
 ]
 
 
