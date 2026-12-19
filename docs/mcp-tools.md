@@ -1,7 +1,7 @@
-# MCP 工具清单（84 个）
+# MCP 工具清单（89 个）
 
 > 本文档由 `scripts/gen_mcp_tools_doc.py` 从 `sciforge/server.py` 生成。
-> 静态扫描 `@mcp.tool()` 计 84 个，运行时 `mcp.list_tools()` 计 84 个，两侧一致；不一致时脚本报错退出。
+> 静态扫描 `@mcp.tool()` 计 89 个，运行时 `mcp.list_tools()` 计 89 个，两侧一致；不一致时脚本报错退出。
 > 重新生成：`python scripts/gen_mcp_tools_doc.py --write`
 
 ## 工具总表
@@ -86,6 +86,11 @@
 | 76 | `lean_check` | Lean 4 形式化验证：对给出的 Lean 代码做真实编译校验，返回结构化诊断（行/列/级别）。 | code, timeout | dict |
 | 77 | `lean_scaffold` | Lean 定理骨架：把定理自然语言陈述转成 `theorem … := by sorry` 骨架，供人工补证明。 | statement, context | dict |
 | 78 | `lean_capable_disciplines` | 列出适用 Lean 4 形式化验证的学科（数学/计算机/逻辑/统计/运筹等，26 个）。 | - | dict |
+| 85 | `fs_read` | 读本地文本文件（UTF-8，1MB 截断）。 | path, max_bytes | dict |
+| 86 | `fs_write` | 写本地文本文件（建父目录，覆盖）。 | path, content | dict |
+| 87 | `fs_list` | 列目录（depth 1-2，500 项上限）。 | path, depth | dict |
+| 88 | `web_fetch` | 抓取任意 http(s) 网页 → 正文文本（HTML 剥标签，2MB 上限）。 | url, timeout | dict |
+| 89 | `web_search` | 通用网页搜索（DuckDuckGo HTML，免 key）。 | query, limit | dict |
 | 79 | `research_templates` | 内置科研模板（综述/实证/方法/复现/开题/预注册），含章节骨架与引导消息。 | - | dict |
 | 80 | `research_template` | 取单个模板完整内容。 | id | dict |
 | 81 | `latex_outline` | LaTeX 章节结构大纲（section/subsection/subsubsection，带行号）。 | tex | dict |
@@ -685,5 +690,5 @@ Returns: dict：{ok, disciplines, count}。
 import asyncio
 from sciforge.server import mcp
 tools = asyncio.run(mcp.list_tools())
-assert len(tools) == 84
+assert len(tools) == 89
 ```
