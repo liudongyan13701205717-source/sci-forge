@@ -1,0 +1,479 @@
+"""T28 真实世界科研工具集：开题/实验/写作投稿/真实接入。
+
+全部零依赖（除 arxiv/zotero 走 urllib 真实网络，失败优雅降级）。
+用户数据落盘 ~/.sciforge-desktop/（hypotheses/experiments/deadlines）。
+"""
+
+from __future__ import annotations
+
+import csv
+import io
+import json
+import re
+import time
+import urllib.parse
+import urllib.request
+from datetime import date, datetime
+from pathlib import Path
+from typing import Any
+
+from sciforge.workbench.archive import _norm, archive_search, lit_merge  # noqa: F401
+
+_DATA_DIR = Path.home() / ".sciforge-desktop"
+
+
+def _store(name: str) -> Path:
+    return _DATA_DIR / name
+
+
+def _load_json(name: str, default: Any) -> Any:
+    try:
+        return json.loads(_store(name).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return default
+
+
+def _save_json(name: str, data: Any) -> dict[str, Any] | None:
+    try:
+        _store(name).parent.mkdir(parents=True, exist_ok=True)
+        _store(name).write_text(json.dumps(data, ensure_ascii=False, indent=1),
+                                encoding="utf-8")
+        return None
+    except OSError as e:
+        return {"ok": False, "error": f"{type(e).__name__}: {e}"}
+
+
+# ---------- A1: 开题编排 ----------
+
+def research_pipeline(topic: str, corpus: dict | None = None) -> dict[str, Any]:
+    """topic + 本地语料 → 研究简报（现状/代表文献/缺口/建议工具链/排期骨架）。
+
+    corpus: {lit_cards: [...], notes: [str]}（可选，来自文献库与会话摘录）。
+    """
+    topic = str(topic or "").strip()
+    if not topic:
+        return {"ok": False, "error": "topic 为空"}
+    corpus = corpus or {}
+    cards = corpus.get("lit_cards") or []
+    notes = corpus.get("notes") or []
+    kw = set(re.findall(r"[a-zA-Z]{3,}|[\u4e00-\u9fff]{2,6}", _norm(topic)))
+    scored = []
+    for c in cards:
+        blob = _norm(" ".join(str(c.get(k, "")) for k in ("title", "authors", "venue")))
+        hit = sum(1 for k in kw if k in blob)
+        if hit:
+            scored.append((hit, c))
+    scored.sort(key=lambda x: -x[0])
+    top = [c for _, c in scored[:8]]
+    search = archive_search(topic, [], [], cards, [])
+    years = sorted({str(c.get("year")) for c in top if c.get("year")})
+    coverage = (f"{years[0]}–{years[-1]}" if len(years) > 1 else (years[0] if years else "—"))
+    brief = {
+        "topic": topic,
+        "corpus_size": len(cards),
+        "top_papers": [{"title": c.get("title", ""), "year": c.get("year", ""),
+                        "doi": c.get("doi", "")} for c in top],
+        "year_coverage": coverage,
+        "gaps": [
+            "语料中与主题直接相关的文献仅 %d 篇，需补充检索" % len(top) if len(top) < 5
+            else "代表文献较充分，可进入方法对比阶段",
+            "建议用 /plan 建立里程碑并用 lean_check 形式化核心命题（如适用）",
+        ],
+        "suggested_tools": ["science_search", "recommend_papers", "research_plan",
+                            "bibtex_import", "gantt_plan", "hypothesis_update"],
+        "notes_count": len(notes),
+        "query_hits": search.get("total", 0),
+    }
+    return {"ok": True, "brief": brief}
+
+
+# ---------- A2: 引文提取 ----------
+
+_REF_LINE = re.compile(r"^\s*\[?(\d{1,3})\]?\s+(.{20,})$")
+
+
+def citation_extract(text: str) -> dict[str, Any]:
+    """从论文文本（含 References 段）提取结构化引文。"""
+    text = str(text or "")
+    if not text.strip():
+        return {"ok": False, "error": "文本为空"}
+    m = re.search(r"References|参考文献", text, re.I)
+    seg = text[m.start():] if m else text
+    cards: list[dict[str, Any]] = []
+    for line in seg.split("\n"):
+        lm = _REF_LINE.match(line.strip())
+        if not lm:
+            continue
+        body = lm.group(2)
+        ym = re.search(r"\b(19|20)\d{2}\b", body)
+        parts = [p.strip() for p in re.split(r"\.\s+", body) if p.strip()]
+        title = max(parts[:3], key=len) if parts else body[:80]
+        if len(title) < 8:
+            continue
+        cards.append({"key": f"ref{lm.group(1)}", "type": "article",
+                      "title": title, "authors": "",
+                      "year": ym.group(0) if ym else "", "venue": "", "doi": "",
+                      "raw": body[:200]})
+    if not cards:
+        return {"ok": False, "error": "未识别出编号引文行（需 [n] 开头的 References 段）"}
+    merged = lit_merge(cards)
+    return {"ok": True, "count": merged["count"], "duplicates": merged["duplicates"],
+            "cards": merged["cards"]}
+
+
+# ---------- A3: 重合检测 ----------
+
+def _grams(s: str, n: int = 3) -> set[str]:
+    words = re.findall(r"[a-z0-9]+|[\u4e00-\u9fff]", _norm(s))
+    return {" ".join(words[i:i + n]) for i in range(len(words) - n + 1)}
+
+
+def text_overlap(a: str, b: str) -> dict[str, Any]:
+    """两段文本 3-gram Jaccard / Dice + 公共片段数（重复率自查）。"""
+    a, b = str(a or ""), str(b or "")
+    if not a.strip() or not b.strip():
+        return {"ok": False, "error": "两段文本都需非空"}
+    ga, gb = _grams(a), _grams(b)
+    inter = ga & gb
+    jac = len(inter) / len(ga | gb) if ga | gb else 0.0
+    dice = 2 * len(inter) / (len(ga) + len(gb)) if (ga or gb) else 0.0
+    return {"ok": True, "jaccard": round(jac, 3), "dice": round(dice, 3),
+            "shared_grams": len(inter),
+            "level": "高" if jac > 0.3 else "中" if jac > 0.1 else "低"}
+
+
+# ---------- A4: 甘特排期 ----------
+
+def gantt_plan(tasks: list, start: str = "") -> dict[str, Any]:
+    """tasks: [{name, weeks, milestone?}] → 甘特网格（周为刻度，串行铺排）。"""
+    if not tasks:
+        return {"ok": False, "error": "tasks 为空"}
+    begin = start or date.today().isoformat()
+    try:
+        cur = datetime.fromisoformat(begin).date()
+    except ValueError:
+        return {"ok": False, "error": f"start 日期无效: {start}"}
+    grid: list[dict[str, Any]] = []
+    total = 0
+    for t in tasks:
+        weeks = max(1, int(t.get("weeks", 1)))
+        grid.append({"name": str(t.get("name", ""))[:40], "start_week": total,
+                     "weeks": weeks, "milestone": bool(t.get("milestone")),
+                     "start": cur.isoformat(),
+                     "end": (cur.fromordinal(cur.toordinal() + weeks * 7 - 1)).isoformat()})
+        total += weeks
+        cur = cur.fromordinal(cur.toordinal() + weeks * 7)
+    return {"ok": True, "start": begin, "total_weeks": total, "tasks": grid}
+
+
+# ---------- A5: 假设追踪 ----------
+
+def hypothesis_list() -> dict[str, Any]:
+    data = _load_json("hypotheses.json", [])
+    return {"ok": True, "count": len(data), "hypotheses": data}
+
+
+def hypothesis_update(hid: str, statement: str = "", status: str = "",
+                      evidence: str = "") -> dict[str, Any]:
+    """登记/更新假设：status ∈ proposed|testing|supported|refuted。"""
+    hid = str(hid or "").strip()
+    if not hid:
+        return {"ok": False, "error": "hid 为空"}
+    data = _load_json("hypotheses.json", [])
+    if not isinstance(data, list):
+        data = []
+    item = next((h for h in data if h.get("id") == hid), None)
+    if item is None:
+        item = {"id": hid, "statement": "", "status": "proposed", "evidence": [],
+                "created": time.strftime("%Y-%m-%d")}
+        data.append(item)
+    if statement:
+        item["statement"] = str(statement)[:500]
+    if status:
+        if status not in ("proposed", "testing", "supported", "refuted"):
+            return {"ok": False, "error": "status 须为 proposed/testing/supported/refuted"}
+        item["status"] = status
+    if evidence:
+        item.setdefault("evidence", []).append(
+            {"text": str(evidence)[:300], "at": time.strftime("%Y-%m-%dT%H:%M:%SZ")})
+    item["updated"] = time.strftime("%Y-%m-%dT%H:%M:%SZ")
+    err = _save_json("hypotheses.json", data)
+    if err:
+        return err
+    return {"ok": True, "hypothesis": item, "count": len(data)}
+
+
+# ---------- B1: CSV 数据体检 ----------
+
+def data_profile(csv_text: str) -> dict[str, Any]:
+    """CSV 体检：列类型/缺失率/数值摘要/恒定列警告。"""
+    text = str(csv_text or "").strip()
+    if not text:
+        return {"ok": False, "error": "CSV 内容为空"}
+    try:
+        rows = list(csv.reader(io.StringIO(text)))
+    except csv.Error as e:
+        return {"ok": False, "error": f"CSV 解析失败: {e}"}
+    if len(rows) < 2:
+        return {"ok": False, "error": "至少需要表头 + 1 行数据"}
+    header = [h.strip() for h in rows[0]]
+    body = [r for r in rows[1:] if any(c.strip() for c in r)]
+    cols = []
+    for i, name in enumerate(header):
+        vals = [r[i].strip() if i < len(r) else "" for r in body]
+        n = len(vals)
+        missing = sum(1 for v in vals if v == "")
+        nums = [float(v) for v in vals if re.fullmatch(r"-?\d+(\.\d+)?", v)]
+        valid = n - missing
+        kinds = "numeric" if (valid and len(nums) >= valid * 0.8) else "text"
+        col: dict[str, Any] = {"column": name, "type": kinds, "missing": missing,
+                               "missing_pct": round(missing / n * 100, 1) if n else 0}
+        if kinds == "numeric" and nums:
+            col.update({"min": min(nums), "max": max(nums),
+                        "mean": round(sum(nums) / len(nums), 4),
+                        "n": len(nums)})
+        if len(set(vals)) == 1 and n > 1:
+            col["warning"] = "恒定列"
+        cols.append(col)
+    return {"ok": True, "rows": len(body), "columns": len(header), "profile": cols,
+            "warnings": [c["column"] for c in cols if c.get("warning")]}
+
+
+# ---------- B2: 实验台账 ----------
+
+def experiment_log(name: str, params: dict | None = None, result: str = "",
+                   metrics: dict | None = None) -> dict[str, Any]:
+    """登记一次实验（追加 JSONL 台账）。"""
+    name = str(name or "").strip()
+    if not name:
+        return {"ok": False, "error": "实验名为空"}
+    entry = {"name": name, "params": params or {}, "result": str(result)[:500],
+             "metrics": metrics or {}, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ")}
+    try:
+        f = _store("experiments.jsonl")
+        f.parent.mkdir(parents=True, exist_ok=True)
+        with f.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    except OSError as e:
+        return {"ok": False, "error": f"{type(e).__name__}: {e}"}
+    return {"ok": True, "experiment": entry}
+
+
+def experiment_list(name: str = "") -> dict[str, Any]:
+    """实验台账列表（可按名过滤）。"""
+    try:
+        lines = _store("experiments.jsonl").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        lines = []
+    out = []
+    for ln in lines:
+        try:
+            e = json.loads(ln)
+        except json.JSONDecodeError:
+            continue
+        if not name or _norm(e.get("name", "")) == _norm(name):
+            out.append(e)
+    return {"ok": True, "count": len(out), "experiments": out[-50:]}
+
+
+# ---------- B3: 表格转 LaTeX ----------
+
+def df_to_latex(csv_text: str, caption: str = "", label: str = "") -> dict[str, Any]:
+    """CSV → LaTeX booktabs 表格（论文排版一键生成）。"""
+    prof = data_profile(csv_text)
+    if not prof.get("ok"):
+        return prof
+    rows = list(csv.reader(io.StringIO(str(csv_text).strip())))
+    header, body = rows[0], [r for r in rows[1:] if any(c.strip() for c in r)]
+    colspec = "l" + "r" * (len(header) - 1) if len(header) > 1 else "l"
+    lines = ["\\begin{table}[htbp]", "\\centering",
+             f"\\caption{{{caption or 'TODO 表题'}}}" +
+             (f" \\label{{{label}}}" if label else ""),
+             f"\\begin{{tabular}}{{{colspec}}}", "\\toprule",
+             " & ".join(str(h) for h in header) + " \\\\", "\\midrule"]
+    for r in body:
+        cells = [(r[i] if i < len(r) else "") for i in range(len(header))]
+        lines.append(" & ".join(cells) + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
+    return {"ok": True, "latex": "\n".join(lines), "rows": len(body),
+            "columns": len(header)}
+
+
+# ---------- C1: 学术邮件草稿 ----------
+
+_EMAILS = {
+    "submission": ("Submission of manuscript \"{title}\" to {venue}",
+                   ["Dear Editor,", "",
+                    "Please consider our manuscript \"{title}\" for publication in {venue}.",
+                    "Brief summary: {context}", "",
+                    "This work has not been published elsewhere and is not under",
+                    "consideration by any other journal.", "",
+                    "Sincerely,", "{name}"]),
+    "rebuttal": ("Response to reviewers — \"{title}\"",
+                 ["Dear Editor and Reviewers,", "",
+                  "We thank the reviewers for their careful comments. Point-by-point",
+                  "responses follow.", "", "Reviewer 1:", "Comment: {context}",
+                  "Response: [逐条填写]", "", "Sincerely,", "{name}"]),
+    "collaboration": ("Collaboration inquiry — {topic}",
+                      ["Dear Prof. {name},", "",
+                       "I am writing to explore a potential collaboration on {topic}.",
+                       "Our recent work: {context}", "",
+                       "Would you be open to a short call in the coming weeks?", "",
+                       "Best regards,", "{name}"]),
+}
+
+
+def email_draft(kind: str, title: str = "", venue: str = "", context: str = "",
+                name: str = "") -> dict[str, Any]:
+    """学术邮件骨架：submission / rebuttal / collaboration。"""
+    key = str(kind or "").strip().lower()
+    if key not in _EMAILS:
+        return {"ok": False, "error": f"kind 须为 {'/'.join(_EMAILS)}"}
+    subject, body = _EMAILS[key]
+    fields = {"title": title or "TODO 题目", "venue": venue or "TODO 期刊/会议",
+              "context": context or "TODO 背景", "name": name or "TODO 署名",
+              "topic": title or "TODO 方向"}
+    return {"ok": True, "kind": key, "subject": subject.format(**fields),
+            "body": "\n".join(body).format(**fields)}
+
+
+# ---------- C2: 摘要体检 ----------
+
+def abstract_check(abstract: str, word_limit: int = 250) -> dict[str, Any]:
+    """摘要体检：字数/句长/被动语态/关键词密度/常见问题。"""
+    text = str(abstract or "").strip()
+    if not text:
+        return {"ok": False, "error": "摘要为空"}
+    words = re.findall(r"[A-Za-z]+|[\u4e00-\u9fff]", text)
+    wc = len(words)
+    sents = [s for s in re.split(r"(?<=[.!?。！？])\s+", text) if s.strip()]
+    long_sents = [s[:60] for s in sents if len(re.findall(r"[A-Za-z]+|[\u4e00-\u9fff]", s)) > 40]
+    passive = len(re.findall(r"\b(?:is|are|was|were|be|been)\b\s+\w+ed\b", text, re.I))
+    issues: list[str] = []
+    if wc > word_limit:
+        issues.append(f"超出字数限制（{wc}/{word_limit}）")
+    if long_sents:
+        issues.append(f"{len(long_sents)} 个超长句（>40 词），建议拆分")
+    if passive >= 5:
+        issues.append(f"被动语态 {passive} 处偏多，建议改主动")
+    if not re.search(r"we|our|本文|我们", text, re.I):
+        issues.append("缺少明确的贡献陈述（we propose / 本文提出）")
+    return {"ok": True, "words": wc, "limit": word_limit, "sentences": len(sents),
+            "passive_count": passive, "issues": issues or ["未发现明显问题"]}
+
+
+# ---------- C3: 截稿日倒计时 ----------
+
+def deadline_add(venue: str, deadline: str, note: str = "") -> dict[str, Any]:
+    venue = str(venue or "").strip()
+    if not venue:
+        return {"ok": False, "error": "venue 为空"}
+    try:
+        d = datetime.fromisoformat(str(deadline).strip()).date()
+    except ValueError:
+        return {"ok": False, "error": f"deadline 须为 YYYY-MM-DD，得到: {deadline}"}
+    data = _load_json("deadlines.json", [])
+    data = [x for x in data if isinstance(x, dict)]
+    data.append({"venue": venue, "deadline": d.isoformat(), "note": str(note)[:200]})
+    err = _save_json("deadlines.json", data)
+    if err:
+        return err
+    return deadline_list()
+
+
+def deadline_list() -> dict[str, Any]:
+    data = [x for x in _load_json("deadlines.json", []) if isinstance(x, dict)]
+    today = date.today()
+    for x in data:
+        try:
+            x["days_left"] = (datetime.fromisoformat(x["deadline"]).date() - today).days
+        except (ValueError, KeyError):
+            x["days_left"] = None
+    data.sort(key=lambda x: (x["days_left"] is None, x["days_left"] if x["days_left"] is not None else 0))
+    return {"ok": True, "count": len(data), "deadlines": data, "today": today.isoformat()}
+
+
+# ---------- D1: arXiv API 直连 ----------
+
+_ARXIV = "http://export.arxiv.org/api/query?search_query={q}&max_results={n}"
+
+
+def _offline() -> bool:
+    import os
+    return os.environ.get("SCI_FORGE_OFFLINE") == "1"
+
+
+def arxiv_search(query: str, limit: int = 5) -> dict[str, Any]:
+    """arXiv 官方 API 检索（免费无 key；Atom XML 手解析）。"""
+    query = str(query or "").strip()
+    if not query:
+        return {"ok": False, "error": "query 为空"}
+    if _offline():
+        return {"ok": False, "error": "离线模式（SCI_FORGE_OFFLINE=1）"}
+    limit = max(1, min(int(limit or 5), 20))
+    url = _ARXIV.format(q=urllib.parse.quote_plus(f"all:{query}"), n=limit)
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "sciforge-agent/0.1"})
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            xml = resp.read(512 * 1024).decode("utf-8", errors="replace")
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        return {"ok": False, "error": f"arXiv 请求失败: {type(e).__name__}: {str(e)[:100]}"}
+    entries = re.findall(r"<entry>(.*?)</entry>", xml, re.S)
+    results = []
+    for e in entries:
+        tid = re.search(r"<id>(.*?)</id>", e)
+        ti = re.search(r"<title>(.*?)</title>", e, re.S)
+        sm = re.search(r"<summary>(.*?)</summary>", e, re.S)
+        pub = re.search(r"<published>(\d{4})", e)
+        aus = re.findall(r"<name>(.*?)</name>", e)
+        if not ti:
+            continue
+        results.append({"title": re.sub(r"\s+", " ", ti.group(1)).strip(),
+                        "url": tid.group(1).strip() if tid else "",
+                        "year": pub.group(1) if pub else "",
+                        "authors": aus[:6],
+                        "abstract": re.sub(r"\s+", " ", sm.group(1)).strip()[:300] if sm else ""})
+    return {"ok": True, "query": query, "provider": "arxiv",
+            "count": len(results), "results": results}
+
+
+# ---------- D2: Zotero 本地 API ----------
+
+_ZOTERO = "http://127.0.0.1:23119/api/users/0/items?format=json&limit={n}"
+
+
+def zotero_local(limit: int = 20) -> dict[str, Any]:
+    """连接本机 Zotero 桌面客户端（localhost:23119），拉取最近条目。"""
+    if _offline():
+        return {"ok": False, "error": "离线模式（SCI_FORGE_OFFLINE=1）"}
+    limit = max(1, min(int(limit or 20), 100))
+    url = _ZOTERO.format(n=limit)
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "sciforge-agent/0.1"})
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            items = json.loads(resp.read(2 * 1024 * 1024).decode("utf-8"))
+    except (urllib.error.URLError, OSError, json.JSONDecodeError) as e:
+        return {"ok": False, "error": ("Zotero 本地 API 不可达（请确认 Zotero 桌面端已"
+                                       "启动且 Local API 已开启）: " + str(e)[:80])}
+    cards = []
+    for it in items if isinstance(items, list) else []:
+        d = it.get("data", {}) if isinstance(it, dict) else {}
+        title = d.get("title", "")
+        if not title:
+            continue
+        cards.append({"key": str(it.get("key", "")), "type": str(d.get("itemType", "misc")),
+                      "title": title, "authors": _csl_names(d.get("creators")),
+                      "year": str(d.get("date", ""))[:4], "venue": str(d.get("publicationTitle", "")),
+                      "doi": str(d.get("DOI", "")), "url": str(d.get("url", ""))})
+    return {"ok": True, "provider": "zotero-local", "count": len(cards), "cards": cards}
+
+
+def _csl_names(v: Any) -> str:
+    if isinstance(v, list):
+        parts = []
+        for n in v:
+            if isinstance(n, dict):
+                parts.append(f"{n.get('lastName', n.get('name', ''))}, "
+                             f"{n.get('firstName', '')}".strip(", "))
+        return " and ".join(p for p in parts if p)
+    return ""

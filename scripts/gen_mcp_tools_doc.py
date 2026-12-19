@@ -58,6 +58,12 @@ GROUPS = [
                    "skill_list", "skill_read", "bibtex_import", "review_align",
                    "csl_json_import", "archive_search", "project_report",
                    "lit_merge")),
+    ("实验与数据", ("data_profile", "experiment_log", "experiment_list",
+                  "df_to_latex", "text_overlap", "citation_extract")),
+    ("开题与排期", ("research_pipeline", "gantt_plan", "hypothesis_list",
+                  "hypothesis_update", "email_draft", "abstract_check",
+                  "deadline_add", "deadline_list")),
+    ("真实接入", ("arxiv_search", "zotero_local")),
 ]
 
 
