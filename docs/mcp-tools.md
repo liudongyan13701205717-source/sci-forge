@@ -1,7 +1,7 @@
-# MCP 工具清单（96 个）
+# MCP 工具清单（100 个）
 
 > 本文档由 `scripts/gen_mcp_tools_doc.py` 从 `sciforge/server.py` 生成。
-> 静态扫描 `@mcp.tool()` 计 96 个，运行时 `mcp.list_tools()` 计 96 个，两侧一致；不一致时脚本报错退出。
+> 静态扫描 `@mcp.tool()` 计 100 个，运行时 `mcp.list_tools()` 计 100 个，两侧一致；不一致时脚本报错退出。
 > 重新生成：`python scripts/gen_mcp_tools_doc.py --write`
 
 ## 工具总表
@@ -98,6 +98,10 @@
 | 94 | `skill_read` | 读 Skill 全文（SKILL.md，供按需加载流程）。 | name | dict |
 | 95 | `bibtex_import` | 解析 BibTeX 文本（Zotero 导出 .bib）→ 文献卡片。 | bibtex_text | dict |
 | 96 | `review_align` | 审稿意见与原文逐句对照（Top1 句 + 行号 + 重合度）。 | text, comments | dict |
+| 97 | `csl_json_import` | Zotero CSL JSON → 文献卡片。 | csl_text | dict |
+| 98 | `archive_search` | 统一档案检索（会话+课题+文献+Skill 四类存储）。 | query, sessions, projects, lit_cards, skills, limit | dict |
+| 99 | `project_report` | 课题 → 结题报告骨架 Markdown（落盘 tool-output）。 | project | dict |
+| 100 | `lit_merge` | 文献卡片去重合并（DOI/标题归一，字段并集）。 | cards | dict |
 | 79 | `research_templates` | 内置科研模板（综述/实证/方法/复现/开题/预注册），含章节骨架与引导消息。 | - | dict |
 | 80 | `research_template` | 取单个模板完整内容。 | id | dict |
 | 81 | `latex_outline` | LaTeX 章节结构大纲（section/subsection/subsubsection，带行号）。 | tex | dict |
@@ -697,5 +701,5 @@ Returns: dict：{ok, disciplines, count}。
 import asyncio
 from sciforge.server import mcp
 tools = asyncio.run(mcp.list_tools())
-assert len(tools) == 96
+assert len(tools) == 100
 ```

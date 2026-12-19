@@ -55,7 +55,9 @@ GROUPS = [
     ("形式化验证", ("lean_",)),
     ("研究工作台", ("research_templates", "research_template", "latex_outline",
                    "bibtex_from_metadata", "review_prompt", "session_search",
-                   "skill_list", "skill_read", "bibtex_import", "review_align")),
+                   "skill_list", "skill_read", "bibtex_import", "review_align",
+                   "csl_json_import", "archive_search", "project_report",
+                   "lit_merge")),
 ]
 
 

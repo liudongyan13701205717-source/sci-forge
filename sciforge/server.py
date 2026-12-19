@@ -1579,6 +1579,74 @@ def review_align(text: str, comments: list) -> dict:
 
 
 @mcp.tool()
+def csl_json_import(csl_text: str) -> dict:
+    """导入 Zotero CSL JSON → 文献卡片（补齐 bibtex_import 的另一半格式）。
+
+    Args:
+        csl_text: CSL JSON 文本（数组或单对象）。
+
+    Returns:
+        dict：{ok, count, cards: [{key, type, title, authors, year, venue, doi, url}]}。
+    """
+    from sciforge.workbench import archive as _impl
+
+    return _impl.import_csl_json(csl_text)
+
+
+@mcp.tool()
+def archive_search(query: str, sessions: list = None, projects: list = None,
+                   lit_cards: list = None, skills: list = None,
+                   limit: int = 30) -> dict:
+    """统一研究档案检索：跨会话、课题时间线、文献卡片、Skill 四类存储。
+
+    Args:
+        query: 检索关键词。
+        sessions: [{name, messages: [{text, ts}]}]（可选）。
+        projects: [{name, timeline: [{name, text, result, ts}]}]（可选）。
+        lit_cards: [{title, authors, year, venue, doi}]（可选）。
+        skills: [{name, description}]（可选）。
+        limit: 命中上限，默认 30。
+
+    Returns:
+        dict：{ok, query, hits: [{kind, title, snippet, source, ts}], total}。
+    """
+    from sciforge.workbench import archive as _impl
+
+    return _impl.archive_search(query, sessions or [], projects or [],
+                                lit_cards or [], skills or [], limit=limit)
+
+
+@mcp.tool()
+def project_report(project: dict) -> dict:
+    """课题 → 结题报告骨架（Markdown）：时间线汇总、工具使用、验证率、产出清单。
+
+    Args:
+        project: {name, data: {timeline: [{t, name, ok, text, ts}]}}（课题文档）。
+
+    Returns:
+        dict：{ok, markdown, path（落盘路径，可能为空）, stats}。
+    """
+    from sciforge.workbench import archive as _impl
+
+    return _impl.build_project_report(project)
+
+
+@mcp.tool()
+def lit_merge(cards: list) -> dict:
+    """文献卡片去重合并：DOI 相同或标题归一化相同视为同条，字段取并集。
+
+    Args:
+        cards: 文献卡片列表（与文献卡片库同构）。
+
+    Returns:
+        dict：{ok, count, duplicates, cards}。
+    """
+    from sciforge.workbench import archive as _impl
+
+    return _impl.lit_merge(cards)
+
+
+@mcp.tool()
 def research_templates() -> dict:
     """列出内置科研模板（综述/实证/方法/复现/开题/预注册），含章节骨架与引导消息。
 
