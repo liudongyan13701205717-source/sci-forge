@@ -1358,31 +1358,38 @@ def screening_triage(paper_id: str, records: list,
 
 
 @mcp.tool()
-def fs_read(path: str, max_bytes: int = 1048576) -> dict:
-    """读取本地文本文件（UTF-8，默认上限 1MB，超限截断）。
+def read(path: str, offset: int = 1, limit: int = 2000) -> dict:
+    """读文件或目录（OpenCode read 语义）。
+
+    每次返回一页：默认至多 2000 行（上限 2000），文本行带 1 基行号前缀
+    `N: content`；目录每行一个条目。offset/limit 分段读大文件；
+    返回 `next` 指示下一页起点；二进制文件报错。
 
     Args:
-        path: 文件路径（支持 ~ 展开）。
-        max_bytes: 最大读取字节数，默认 1048576。
+        path: 文件或目录路径。
+        offset: 起始行/条目（1 基），默认 1。
+        limit: 最大行数/条目数（默认且上限 2000）。
 
     Returns:
-        dict：{ok, path, size, truncated, content} 或 {ok: False, error}。
+        dict：{ok, path, type, content, next, total_lines} 或 {ok: False, error}。
     """
     from sciforge.agent import fs as _impl
 
-    return _impl.read_file(path, max_bytes=max_bytes)
+    return _impl.read_file(path, offset=offset, limit=limit)
 
 
 @mcp.tool()
-def fs_write(path: str, content: str) -> dict:
-    """写入本地文本文件（UTF-8，自动建父目录，已有文件覆盖）。
+def write(path: str, content: str) -> dict:
+    """写文件到本地文件系统，已存在则覆盖（OpenCode write 语义）。
+
+    缺失的父目录自动创建。新建文件或整体覆盖用本工具；局部修改用 edit。
 
     Args:
-        path: 目标文件路径（支持 ~ 展开）。
-        content: 要写入的文本内容。
+        path: 目标文件路径。
+        content: 要写入的内容。
 
     Returns:
-        dict：{ok, path, bytes} 或 {ok: False, error}。
+        dict：{ok, path, existed, message} 或 {ok: False, error}。
     """
     from sciforge.agent import fs as _impl
 
@@ -1390,47 +1397,121 @@ def fs_write(path: str, content: str) -> dict:
 
 
 @mcp.tool()
-def fs_list(path: str = ".", depth: int = 1) -> dict:
-    """列目录内容（文件/子目录、大小；depth 1-2，最多 500 项）。
+def edit(path: str, old_string: str, new_string: str,
+         replace_all: bool = False) -> dict:
+    """精确查找替换文件内容（OpenCode edit 语义）。
+
+    oldString 必须与文件内容精确匹配（含缩进）。默认必须唯一命中；
+    命中多次时需补充上下文或设 replace_all=true。0 命中时给出空白容错建议。
 
     Args:
-        path: 目录路径，默认当前目录。
-        depth: 递归深度 1 或 2，默认 1。
+        path: 要编辑的文件。
+        old_string: 查找并替换的精确文本。
+        new_string: 替换为的文本（必须与 old_string 不同）。
+        replace_all: 替换全部出现；默认 false（要求唯一命中）。
 
     Returns:
-        dict：{ok, path, entries: [{name, type, size}], count, truncated}。
+        dict：{ok, path, replacements, message} 或 {ok: False, error}。
     """
     from sciforge.agent import fs as _impl
 
-    return _impl.list_dir(path, depth=depth)
+    return _impl.edit_file(path, old_string, new_string, replace_all=replace_all)
 
 
 @mcp.tool()
-def web_fetch(url: str, timeout: int = 30) -> dict:
-    """抓取任意 http(s) 网页 → 正文文本（HTML 剥标签；JSON/纯文本原样；上限 2MB）。
+def shell(command: str, workdir: str = "", timeout_ms: int = 120000) -> dict:
+    """执行 shell 命令（OpenCode shell 语义；需审批）。
+
+    组合 stdout+stderr；全量输出落盘，返回有界尾部（截断时附全量输出路径）。
 
     Args:
-        url: http/https URL。
-        timeout: 超时秒数（5-60），默认 30。
+        command: shell 命令串。
+        workdir: 工作目录；默认当前目录。尽量在此参数指定而非命令内 cd。
+        timeout_ms: 超时毫秒（1000-600000），默认 120000。
 
     Returns:
-        dict：{ok, url, status, content_type, bytes, text} 或 {ok: False, error}。
+        dict：{ok, exit_code, duration_ms, output, truncated, full_output_path}。
+    """
+    from sciforge.agent import shell as _impl
+
+    return _impl.run_shell(command, workdir=workdir, timeout_ms=timeout_ms)
+
+
+@mcp.tool()
+def glob(pattern: str, path: str = "", hidden: bool = False,
+         limit: int = 100) -> dict:
+    """按 glob 模式匹配文件（OpenCode glob 语义；`**` 跨层级）。
+
+    结果按修改时间排序（常用文件优先）。跳过 .git/node_modules 等。
+
+    Args:
+        pattern: glob 模式（如 "**/*.ts"）。
+        path: 搜索目录；默认当前目录。
+        hidden: 包含隐藏文件/目录（默认 false）。
+        limit: 最大返回数（默认 100，上限 1000）。
+
+    Returns:
+        dict：{ok, pattern, count, files: [相对路径], truncated}。
+    """
+    from sciforge.agent import fsindex as _impl
+
+    return _impl.glob_files(pattern, path=path, hidden=hidden, limit=limit)
+
+
+@mcp.tool()
+def grep(pattern: str, path: str = "", include: str = "",
+         literal: bool = False, case_sensitive: bool = False,
+         context: int = 0) -> dict:
+    """递归搜索文件内容，正则或字面量（OpenCode grep 语义）。
+
+    输出 `文件:行号: 内容`；默认大小写不敏感；跳过二进制与常见垃圾目录。
+
+    Args:
+        pattern: 正则或字面文本。
+        path: 搜索的文件或目录；默认当前目录。
+        include: 文件名 glob 过滤（如 "*.py" 或 "*.{ts,tsx}"）。
+        literal: true 时按字面量匹配（默认 false）。
+        case_sensitive: 大小写敏感（默认 false）。
+        context: 每条命中附带上下文行数（0-5，默认 0）。
+
+    Returns:
+        dict：{ok, pattern, matches: [{file, line, text}], count, truncated}。
+    """
+    from sciforge.agent import fsindex as _impl
+
+    return _impl.grep_search(pattern, path=path, include=include, literal=literal,
+                             case_sensitive=case_sensitive, context=context)
+
+
+@mcp.tool()
+def web_fetch(url: str, timeout: int = 30, format: str = "markdown") -> dict:
+    """抓取 http(s) URL，返回 Markdown/纯文本/HTML（OpenCode webfetch 语义）。
+
+    HTML 默认转 Markdown（标题/链接/列表/代码/表格）；非 HTML 文本原样返回。
+
+    Args:
+        url: HTTP/HTTPS URL。
+        timeout: 超时秒数（5-120），默认 30。
+        format: text / markdown / html，默认 markdown。
+
+    Returns:
+        dict：{ok, url, final_url, status, content_type, format, bytes, text}。
     """
     from sciforge.agent import web as _impl
 
-    return _impl.fetch_url(url, timeout=timeout)
+    return _impl.fetch_url(url, timeout=timeout, format=format)
 
 
 @mcp.tool()
 def web_search(query: str, limit: int = 8) -> dict:
-    """通用网页搜索（DuckDuckGo HTML 端点，免 API key）。
+    """通用网页搜索（OpenCode websearch 语义；DuckDuckGo 免 key 兜底）。
 
     Args:
         query: 搜索关键词。
         limit: 结果上限 1-20，默认 8。
 
     Returns:
-        dict：{ok, query, engine, results: [{title, url, snippet}], count}。
+        dict：{ok, query, provider, results: [{title, url, snippet}], count}。
     """
     from sciforge.agent import web as _impl
 
