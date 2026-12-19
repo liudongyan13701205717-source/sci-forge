@@ -1,4 +1,3 @@
-import pytest
 from sciforge.science.connector import (
     Connector, ConnectorHit, ConnectorRegistry, DOMAINS,
 )

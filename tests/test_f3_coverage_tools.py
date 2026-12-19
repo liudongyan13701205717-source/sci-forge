@@ -18,7 +18,6 @@ import os
 import re
 import sys
 
-import pytest
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 

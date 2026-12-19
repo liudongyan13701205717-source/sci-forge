@@ -14,7 +14,7 @@ import traceback
 from sciforge.core import get_layout
 from sciforge.core import model
 from sciforge.reproduce import pipeline
-from sciforge.reproduce.tasks import Task, load_task, new_task, save_task
+from sciforge.reproduce.tasks import load_task, new_task, save_task
 
 
 def _llm_fn():

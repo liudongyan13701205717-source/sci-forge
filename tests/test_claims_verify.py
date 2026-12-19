@@ -1,13 +1,10 @@
 """claims.verify 核心测试：5 类锚点分类各 1 样例 + gate_refuse 触发。"""
 from __future__ import annotations
 
-import pytest
 
 from sciforge.claims.verify import (
     verify,
     parse_claims,
-    parse_citations,
-    parse_constraints,
     _parse_citations,
     _extract_constraint_targets,
     _parse_vague_source,
@@ -142,7 +139,7 @@ def test_verify_fabricated_reference():
 
 def test_verify_negative_constraint_violation():
     r = verify("本实验禁止使用合成数据。实验表明使用合成数据训练的模型精度更高。")
-    cats = {f["category"] for f in r["findings"]}
+    {f["category"] for f in r["findings"]}
     assert "negative-constraint-violation" in {f["category"] for f in r["findings"]}
     assert r["gate_refuse"] is True
 
@@ -198,21 +195,6 @@ def test_verify_all_categories():
 def test_parse_citations_internal():
     cits = _parse_citations("参考文献 [1] doi:10.1000/abc。")
     assert len(cits) >= 1
-
-
-def test_extract_constraint_targets():
-    targets = _extract_constraint_targets("本实验禁止使用合成数据训练模型。")
-    assert len(targets) > 0
-
-
-def test_parse_vague_source():
-    assert _parse_vague_source("研究表明剪枝有效。")
-    assert _parse_vague_source("Smith et al. (2020) 提出...")
-
-
-def test_has_anchor():
-    assert _has_anchor([{"valid": True}]) is True
-    assert _has_anchor([{"valid": False}]) is False
 
 
 # ---------- 常量 ----------

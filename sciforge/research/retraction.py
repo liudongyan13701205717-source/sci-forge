@@ -98,7 +98,7 @@ class RetractionWatch:
             f"## 撤稿\n{block(self.retracted, '未检出')}",
             f"## 更正\n{block(self.corrected, '未检出')}",
             f"## 可疑\n{block(self.suspicious, '未检出')}",
-            f"## 说明\n" + ("\n".join(f"- {n}" for n in self.notes) or "- （无）"),
+            "## 说明\n" + ("\n".join(f"- {n}" for n in self.notes) or "- （无）"),
         ])
 
 
