@@ -131,3 +131,66 @@ def lean_check(code: str, timeout: int = 60) -> dict:
             except OSError:
                 pass
         result["elapsed_ms"] = int((time.monotonic() - start) * 1000)
+
+
+# 适用 Lean 4 形式化验证的学科（以 get_discipline 的 name 键为准，当次清单核对于 2026-12-13）。
+# 判据：学科核心产出包含可形式化的定义/定理/证明/算法/模型推理。
+LEAN_CAPABLE_DISCIPLINES = frozenset({
+    # 数学
+    "mathematics",
+    "pure_mathematics",
+    "applied_mathematics",
+    "mathematical_sciences",
+    "other_mathematical_sciences",
+    "algebra",
+    "analysis",
+    "combinatorics",
+    "geometry",
+    "graph_theory",
+    "number_theory",
+    "numerical_analysis",
+    "numerical_and_computational_mathematics",
+    # 计算机科学与逻辑
+    "computer_science",
+    "theoretical_computer_science",
+    "theory_of_computation",
+    "logic",
+    "cryptography",
+    "quantum_computing",
+    "other_information_and_computing_sciences",
+    # 统计与运筹
+    "statistics",
+    "mathematical_statistics",
+    "optimization",
+    "operational_research",
+    "actuarial_science",
+    # 物理部分（理论方向）
+    "physics",
+})
+
+
+def is_lean_capable(name: str) -> bool:
+    """学科 name 是否适用 Lean 4 形式化验证。"""
+    return name in LEAN_CAPABLE_DISCIPLINES
+
+
+def lean_scaffold(statement: str, context: str = "") -> str:
+    """把定理的自然语言陈述转成 Lean 4 定理骨架（:= by sorry，供人工补证明）。
+
+    纯文本转换，不联网、不调 LLM。statement 为空时抛 ValueError。
+    """
+    text = (statement or "").strip()
+    if not text:
+        raise ValueError("statement 不能为空")
+    lines = [
+        "-- Lean 4 定理骨架（由 sciforge lean_scaffold 生成）",
+        "-- 陈述：" + text.replace("\n", " "),
+    ]
+    if context.strip():
+        lines.append("-- 背景：" + context.strip().replace("\n", " "))
+    lines += [
+        "-- 注意：`sorry` 是占位符，补完证明后 Lean 仍会提示 axiom 依赖，",
+        "--       可用 `#print axioms <名>` 检查是否真正证明。",
+        "theorem scaffold_theorem : True := by sorry",
+    ]
+    return "\n".join(lines) + "\n"

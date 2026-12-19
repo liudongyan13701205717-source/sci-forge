@@ -77,3 +77,32 @@ def test_check_invokes_lean_and_parses(monkeypatch):
     assert r["degraded"] is False
     assert len(r["diagnostics"]) == 1
     assert r["diagnostics"][0]["severity"] == "error"
+
+
+def test_scaffold_contains_theorem_and_sorry():
+    from sciforge.formal.lean import lean_scaffold
+    out = lean_scaffold("任意两个偶数之和是偶数")
+    assert "theorem" in out
+    assert ":= by sorry" in out
+    assert "-- 陈述：" in out
+
+
+def test_scaffold_prose_statement():
+    from sciforge.formal.lean import lean_scaffold
+    out = lean_scaffold("这是一段没有任何数学结构的散文，说了些别的什么。", context="背景材料")
+    assert "theorem" in out
+    assert "背景材料" in out
+
+
+def test_scaffold_empty_raises():
+    from sciforge.formal.lean import lean_scaffold
+    with pytest.raises(ValueError):
+        lean_scaffold("   ")
+
+
+def test_is_lean_capable_math_true():
+    assert lean_mod.is_lean_capable("mathematics") is True
+
+
+def test_is_lean_capable_history_false():
+    assert lean_mod.is_lean_capable("history") is False
