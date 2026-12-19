@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from sciforge.research import lit
 from sciforge.science.connector import DOMAINS
+from sciforge.science import get_registry
 
 
 def _trending_papers(topic: str, limit: int = 10, sources: list[str] | None = None) -> list[dict]:

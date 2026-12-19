@@ -13,6 +13,7 @@ from __future__ import annotations
 import ast
 import asyncio
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -50,7 +51,6 @@ GROUPS = [
     ("证据权重与源约束", ("evidence_grade", "grounded_compose")),
     ("监测与分流", ("retraction_watch", "citation_context", "evidence_alert",
                    "discovery_curve", "credibility_score")),
-    ("形式化验证", ("lean_",)),
 ]
 
 
@@ -70,6 +70,7 @@ def static_tools() -> list[dict]:
             if a.arg in ("self", "cls"):
                 continue
             ann = ast.unparse(a.annotation) if a.annotation else "Any"
+            default = None
             if len(node.args.defaults) >= len(node.args.args) - len(node.args.defaults):
                 pass
             args.append((a.arg, ann))
@@ -106,7 +107,7 @@ def sig(t: dict) -> str:
 
 
 def render(tools: list[dict]) -> str:
-    [t["name"] for t in tools]
+    names = [t["name"] for t in tools]
     total = len(tools)
     lines: list[str] = []
     lines.append(f"# MCP 工具清单（{total} 个）")

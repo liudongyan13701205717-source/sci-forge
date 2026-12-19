@@ -44,7 +44,7 @@ class Metadata:
             f"**标题：** {self.title}",
             f"**来源：** {self.source}",
             f"## 摘要\n{self.abstract or '（暂无）'}",
-            "## 关键词\n" + (", ".join(self.keywords) if self.keywords else "（暂无）"),
+            f"## 关键词\n" + (", ".join(self.keywords) if self.keywords else "（暂无）"),
         ])
 
 

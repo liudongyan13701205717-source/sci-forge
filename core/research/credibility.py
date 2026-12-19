@@ -89,7 +89,7 @@ class CredibilityReport:
             f"# 引文可信度评分：{self.paper_id}",
             f"## 结论\n平均 {self.mean_score} 分（0-100），"
             f"共 {len(self.items)} 条。",
-            "## 排序\n" + ("\n".join(rows) or "- （无）"),
+            f"## 排序\n" + ("\n".join(rows) or "- （无）"),
             "## 说明\n" + ("\n".join(f"- {n}" for n in self.notes) or "- （无）"),
         ])
 

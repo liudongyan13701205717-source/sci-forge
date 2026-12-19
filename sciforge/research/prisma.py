@@ -153,7 +153,7 @@ def flow(
 
     # 阶段 6：引文核验（claims 延迟导入，不存在时优雅降级跳过）
     r.verification = _verify_refs(assessed, notes)
-    r.phases["verification"] = {
+    ver = r.phases["verification"] = {
         "available": _claims_available(),
         "verified": sum(1 for v in r.verification if v["status"] == "verified"),
         "skipped": sum(1 for v in r.verification if v["status"] == "skipped"),

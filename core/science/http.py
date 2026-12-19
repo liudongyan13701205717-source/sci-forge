@@ -7,6 +7,7 @@ import threading
 import urllib.error
 import urllib.parse
 import urllib.request
+from typing import Optional
 
 _USER_AGENT = "sciforge/0.1 (+connector-layer; no-key-public-api)"
 _OFFLINE = "SCI_FORGE_OFFLINE"

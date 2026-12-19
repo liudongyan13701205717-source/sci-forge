@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
@@ -230,20 +231,21 @@ def build_passport(
         as_of = date.today().isoformat()
 
     # provenance
-    len(runs or [])
+    n_runs = len(runs or [])
     run_ids = [r.get("run_id") or r.get("id") or f"run-{i}" for i, r in enumerate(runs or [])]
-    list((results or {}).keys())
+    results_keys = list((results or {}).keys())
     claims_list = claims or []
+    negative_results_list = negative_results or []
 
     # claim 审计
     claim_audit = []
     from sciforge.review.validators import content_tokens
     prov_text = json.dumps({"results": results, "runs": runs}, ensure_ascii=False)
-    set(content_tokens(prov_text))
+    prov_tokens = set(content_tokens(prov_text))
 
     for c in claims_list:
         ctext = str(c)
-        set(content_tokens(str(c)))
+        ctokens = set(content_tokens(str(c)))
         claim_nums = re.findall(r"\d+(?:\.\d+)?%?", ctext)
         prov_nums = re.findall(r"\d+(?:\.\d+)?%?", prov_text)
 
@@ -256,7 +258,7 @@ def build_passport(
             matched = []
             reason = "claim 与 provenance 无 token 重叠"
         else:
-            set(claim_nums)
+            claim_nums_set = set(claim_nums)
             prov_nums_set = set(prov_nums)
             if claim_nums and not (set(claim_nums) & prov_nums_set):
                 verdict = "OVERSTATED"

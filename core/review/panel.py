@@ -26,11 +26,15 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Any
 
 from sciforge.review import decision as _decision
+from sciforge.review.validators import _MODES as MODES
 from sciforge.review.validators import sanitize_text, content_tokens
 
+# 面板模式
+MODES = ("full", "quick", "re-review", "methodology_focus", "calibration")
 
 # 7 维度 rubric（复用 decision.RUBRIC）
 RUBRIC_DIMENSIONS = ("novelty", "rigor", "clarity", "soundness", "statistics", "reproducibility", "significance")
@@ -92,6 +96,13 @@ def field_analyst(text: str) -> tuple[list[str], list[dict]]:
         {"name": "应用影响专家", "archetype": "应用与影响", "preference": "偏好现实落地与社会价值"},
     ]
     # 简单确定性分配：按关键词匹配度排序
+    persona_keywords = {
+        "建模与理论": {"theory", "theorem", "proof", "model", "formula", "理论", "证明", "建模", "公式"},
+        "实验与评测": {"experiment", "baseline", "ablation", "metric", "实验", "基线", "消融", "指标"},
+        "工程与系统": {"system", "deploy", "latency", "throughput", "工程", "部署", "延迟", "吞吐"},
+        "应用与影响": {"application", "impact", "real-world", "application", "应用", "影响", "现实"},
+    }
+    scores = {}
     # 使用关键词频次
     # 简化：直接返回固定人格卡
     personas = []
@@ -139,15 +150,15 @@ def eic(text: str, journal: str = "") -> dict:
 def _score_lens(text: str, main_lens: str, secondaries: list[str]) -> dict:
     """三透镜打分（主+次），确定性启发式。"""
     scores = {}
-    text.lower()
+    text_low = text.lower()
     # 简化：主透镜固定 4，次透镜 3
     scores[main_lens] = 4
     for s in secondaries:
         scores[s] = 3
     # 其余维度给基础分 2
     all_lenses = ["方法严谨性", "结构完整性", "外部效度与贡献"]
-    for lens in all_lenses:
-        scores.setdefault(lens, 2)
+    for l in all_lenses:
+        scores.setdefault(l, 2)
     return scores
 
 

@@ -1,3 +1,4 @@
+import pytest
 from sciforge.science.connector import Connector, ConnectorRegistry
 from sciforge.science import api
 

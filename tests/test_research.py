@@ -81,6 +81,7 @@ def test_design_produces_plan_markdown(tmp_path):
 
 
 def test_inject_writes_real_metrics_to_section(tmp_path):
+    from sciforge.core import Layout
     from sciforge.research.inject import inject_results
 
     layout = _layout(tmp_path)

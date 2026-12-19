@@ -134,6 +134,7 @@ def _ranks(values: list[float]) -> list[float]:
 
 
 def _tie_factor(values: list[float]) -> float:
+    seen: list[tuple[int, float]] = []  # (count at this value)
     from collections import Counter
 
     cnt = Counter(values)

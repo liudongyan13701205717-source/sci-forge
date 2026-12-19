@@ -44,7 +44,7 @@ def ref_to_bibtex(doi: str) -> dict:
         title = (msg.get("title") or [""])[0]
         year = msg.get("published-print", msg.get("published-online", {})).get("date-parts", [[0]])[0][0]
         venue = msg.get("container-title", [""])[0] if msg.get("container-title") else ""
-        bib = "@article{ref,\n"
+        bib = f"@article{{ref,\n"
         bib += f"  author = {{{' and '.join(authors)}}},\n"
         bib += f"  title = {{{title}}},\n"
         bib += f"  journal = {{{venue}}},\n"

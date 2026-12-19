@@ -106,7 +106,7 @@ def _parse_citations(sentence: str) -> list[dict]:
     out = []
     # DOI
     for m in _DOI_RE.finditer(sentence):
-        m.group("doi")
+        doi = m.group("doi")
         out.append({"kind": "doi", "anchor": f"doi:{m.group('doi')}", "valid": True, "raw": m.group(0)})
     for m in _DOI_BARE_RE.finditer(sentence):
         d = m.group(0)
@@ -202,7 +202,7 @@ def parse_constraints(text: str) -> list[dict]:
     """负向约束句 + 目标词提取。返回 [{"sentence_idx", "text", "targets"}]"""
     out = []
     for idx, s in enumerate(_sentences(text)):
-        s.lower()
+        low = s.lower()
         if _has_marker(s, _CONSTRAINT_MARKERS):
             targets = _extract_constraint_targets(s)
             if targets:
@@ -241,7 +241,7 @@ def _check_claim_not_supported(claim: dict, citations: list[dict], source_index:
     """claim-not-supported：claim 内容词与 cited source 零重叠。"""
     if not citations:
         return None
-    set(content_tokens(claim["text"]))
+    claim_tokens = set(content_tokens(claim["text"]))
     for cit in citations:
         if not cit.get("valid"):
             continue
@@ -324,7 +324,7 @@ def _check_constraint_violation_uncited(text: str, constraint_targets: list[str]
     """constraint-violation-uncited：非 claim、非约束句命中目标词且无引用锚点。"""
     findings = []
     for idx, s in enumerate(_sentences(text)):
-        s.lower()
+        low = s.lower()
         if _has_marker(s, _CLAIM_MARKERS) or _has_marker(s, _CONSTRAINT_MARKERS):
             continue
         s_toks = set(content_tokens(s))
@@ -368,6 +368,31 @@ def _check_anchorless(claim: dict, citations: list[dict], has_vague: bool) -> Op
     return None
 
 
+# -------- 公共 API --------
+def parse_claims(text: str) -> list[dict]:
+    return [{"sentence_idx": i, "text": s, "claim_tokens": set(content_tokens(s))}
+            for i, s in enumerate(_sentences(text)) if _has_marker(s, _CLAIM_MARKERS)]
+
+
+def parse_citations(text: str) -> list[dict]:
+    out = []
+    for idx, s in enumerate(_sentences(text)):
+        cits = _parse_citations(s)
+        if cits:
+            out.append({"sentence_idx": i, "citations": cits})
+    return out
+
+
+def parse_constraints(text: str) -> list[dict]:
+    out = []
+    for i, s in enumerate(_sentences(text)):
+        if _has_marker(s, _CONSTRAINT_MARKERS):
+            targets = _extract_constraint_targets(s)
+            if targets:
+                out.append({"sentence_idx": i, "text": s, "targets": _extract_constraint_targets(s)})
+    return out
+
+
 def classify_findings(
     claims: list[dict],
     citations_by_sentence: list[dict],
@@ -409,8 +434,8 @@ def verify(text: str, *, sources: dict | None = None) -> dict:
     """主入口：claim→source 核验，返回 gate_refuse + findings。"""
     text = text or ""
     sentences = _sentences(text)
-    _extract_constraint_targets(text)
-    _build_source_index(text, sources)
+    constraint_targets = _extract_constraint_targets(text)
+    source_index = _build_source_index(text, sources)
 
     claims = []
     citations_by_sentence = []
@@ -445,16 +470,17 @@ def verify(text: str, *, sources: dict | None = None) -> dict:
         if _has_marker(s, _CLAIM_MARKERS):
             claims_list.append({"sentence_idx": idx, "text": s})
 
-    _extract_constraint_targets(text)
+    global_constraint_targets = _extract_constraint_targets(text)
 
     for claim in claims_list:
         cits = _parse_citations(claim["text"])
-        any(v in claim["text"].lower() for v in _VAGUE_SOURCE) or _AUTHOR_YEAR_RE.search(claim["text"]) is not None
+        has_vague = any(v in claim["text"].lower() for v in _VAGUE_SOURCE) or _AUTHOR_YEAR_RE.search(claim["text"]) is not None
 
         # claim-not-supported
         for cit in cits:
             if not cit.get("valid"):
                 continue
+            src_toks = None
             for key in (cit.get("anchor"), cit.get("raw")):
                 if key in _build_source_index("", {}):
                     pass  # 简化：此处简化处理
@@ -508,7 +534,7 @@ def verify(text: str, *, sources: dict | None = None) -> dict:
                     severity="HIGH",
                     position=_sentences(text).index(claim["text"]) if claim["text"] in sentences else 0,
                     excerpt=claim["text"][:40],
-                    reason="声明命中负向约束目标词",
+                    reason=f"声明命中负向约束目标词",
                 ))
                 gate_refuse = True
 

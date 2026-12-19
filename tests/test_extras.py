@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 
+import pytest
 
 from sciforge.core import Layout, get_layout
 
@@ -47,7 +48,7 @@ def test_compare_metrics_basic_and_sig(tmp_path):
     assert 0.89 < acc["mean"] < 0.91
     assert acc["n"] == 6
     # baseline 自身不做检验
-    next(x for x in r.metric_rows if x["task"] == "t_base")
+    base_row = next(x for x in r.metric_rows if x["task"] == "t_base")
     assert all(t["else_group"] != "t_base" for t in r.tests)
     # acc 差异显著（Welch + Mann-Whitney）
     t_acc = next(t for t in r.tests if t["tag"] == "acc")

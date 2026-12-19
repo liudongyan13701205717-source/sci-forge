@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Optional
 
 from sciforge.core import Layout
 from sciforge.write.doc import DocStore
@@ -66,7 +67,7 @@ def build_results_markdown(task_root: Path, *, images_dir: str | None = None) ->
     lines.append(f"针对原论文《{title}》，我们在本地沙箱完成了复现实验，结果如下。")
 
     # 指标表
-    [m for m in metrics if m.get("ptype", "real") == "real"]
+    real_metrics = [m for m in metrics if m.get("ptype", "real") == "real"]
     if metrics:
         lines.append("")
         lines.append("| 指标 | 值 | 类型 | 可信 |")

@@ -53,7 +53,7 @@ def _score_overlap(tokens_a: set[str], tokens_b: set[str]) -> float:
 
 
 def _detect_genre(text: str) -> str:
-    content_tokens(text)
+    toks = content_tokens(text)
     scores = {}
     for genre, kws in _GENRE_KEYWORDS.items():
         hits = sum(1 for kw in _GENRE_KEYWORDS[genre] if kw in text.lower())
@@ -110,11 +110,12 @@ def journal_fit(paper_text: str, venue: str) -> dict:
     domain_score = _score_overlap(paper_tokens, domain_tokens)
 
     # 2. 体裁匹配
-    _detect_genre(paper_text)
-    1.0 if "research" in _detect_genre(paper_text) else 0.5  # 简化
+    detected_genre = _detect_genre(paper_text)
+    genre_score = 1.0 if "research" in _detect_genre(paper_text) else 0.5  # 简化
 
     # 3. 方法论匹配
-    _detect_methodology(paper_text)
+    detected_method = _detect_methodology(paper_text)
+    method_score = 1.0 if detected_method in ("experimental", "computational") else 0.5
 
     # 3. 结构合规：检查必要章节
     structure_score = 0.0
@@ -124,6 +125,7 @@ def journal_fit(paper_text: str, venue: str) -> dict:
     structure_score = found / len(required) if required else 1.0
 
     # 4. 合规清单
+    compliance_score = 0.0
     checklist = template.get("compliance_checklist", [])
     if checklist:
         # 简单启发：检查关键词

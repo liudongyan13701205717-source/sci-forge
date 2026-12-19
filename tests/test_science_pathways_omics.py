@@ -1,3 +1,4 @@
+﻿import pytest
 from sciforge.science import get_registry
 from sciforge.science.sources import pathways, omics
 

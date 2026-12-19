@@ -1,6 +1,7 @@
 """claims.gates 测试：完整性门 + bypass + Material Passport。"""
 from __future__ import annotations
 
+import pytest
 
 from sciforge.claims.gates import (
     gate_2_5,
@@ -207,6 +208,11 @@ def test_request_bypass_with_reason():
 
 # ---------- build_passport ----------
 def test_build_passport_basic():
+    ctx = {
+        "results": {"metrics": {"accuracy": 0.9}},
+        "runs": [{"run_id": "run-1", "metrics": {"accuracy": 0.9}}],
+        "claims": ["我们的方法提升精度"],
+    }
     gates = {"2.5": {"passed": True, "blocked_patterns": []}, "4.5": {"passed": True, "blocked_patterns": []}}
     p = build_passport(
         task_id="task-1",

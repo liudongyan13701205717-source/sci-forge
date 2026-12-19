@@ -1,6 +1,7 @@
 """venue + disciplines 测试：模板注册、fit 评分、学科 registry 自动发现、16 学科字段齐全。"""
 from __future__ import annotations
 
+import pytest
 
 from sciforge.venue import (
     VENUE_TEMPLATES,
