@@ -87,6 +87,36 @@ def test_data_profile():
     assert lab.data_profile("")["ok"] is False
 
 
+def test_experiment_log_hid_link(tmp_path, monkeypatch):
+    """T32：实验关联假设，hypothesis_list 显示支撑实验数。"""
+    monkeypatch.setattr(lab, "_store", lambda n: tmp_path / n)
+    lab.hypothesis_update("H1", statement="剪枝可行")
+    lab.experiment_log("expA", metrics={"acc": 0.9}, hid="H1")
+    lab.experiment_log("expB", metrics={"acc": 0.8}, hid="H1")
+    lab.experiment_log("expC", metrics={"acc": 0.7})
+    r = lab.hypothesis_list()
+    h1 = r["hypotheses"][0]
+    assert h1["linked_experiments"] == 2
+
+
+def test_md_to_latex_and_perf(tmp_path, monkeypatch):
+    r = lab.md_to_latex("# 标题\n\n- 要点 **粗**", title="T")
+    assert r["ok"]
+    latex = r["latex"]
+    assert "\\section{标题}" in latex
+    assert "\\documentclass[11pt]{article}" in latex
+    assert "\\title{T}" in latex
+    assert lab.md_to_latex("")["ok"] is False
+    monkeypatch.setattr(lab, "_store", lambda n: tmp_path / n)
+    assert lab.perf_stats()["count"] == 0
+    (tmp_path / "perf.jsonl").write_text(
+        json.dumps({"name": "grep", "ms": 10, "ok": True}) + "\n" +
+        json.dumps({"name": "grep", "ms": 30, "ok": False}) + "\n", encoding="utf-8")
+    r2 = lab.perf_stats()
+    assert r2["tools"][0]["count"] == 2 and r2["tools"][0]["avg_ms"] == 20
+    assert r2["tools"][0]["errors"] == 1
+
+
 def test_experiment_log_list(tmp_path, monkeypatch):
     monkeypatch.setattr(lab, "_store", lambda n: tmp_path / n)
     assert lab.experiment_log("exp1", params={"lr": 0.1}, metrics={"acc": 0.9})["ok"]
@@ -197,7 +227,7 @@ def test_t28_tools_registered_via_stdio():
                 "abstract_check", "deadline_add", "deadline_list",
                 "arxiv_search", "zotero_local"}
     assert expected <= names, f"缺少：{expected - names}"
-    assert len(names) == 124
+    assert len(names) == 126
     assert json.loads(r1)["brief"]["corpus_size"] == 0
     assert json.loads(r2)["ok"] is True
     assert json.loads(r3)["rows"] == 3

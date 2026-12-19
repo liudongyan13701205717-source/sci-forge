@@ -2016,6 +2016,34 @@ def report_export(markdown: str, filename: str = "report", fmt: str = "html") ->
 
 
 @mcp.tool()
+def md_to_latex(markdown: str, title: str = "") -> dict:
+    """Markdown 报告 → LaTeX 全文（article 骨架：节/列表/强调，UTF8 中文）。
+
+    Args:
+        markdown: 报告 Markdown 全文。
+        title: 文档标题（可选）。
+
+    Returns:
+        dict：{ok, latex}。
+    """
+    from sciforge.workbench import lab as _impl
+
+    return _impl.md_to_latex(markdown, title=title)
+
+
+@mcp.tool()
+def perf_stats() -> dict:
+    """工具调用性能档案（各工具次数/平均耗时/最大耗时/错误数；桌面端自动记录）。
+
+    Returns:
+        dict：{ok, tools: [{name, count, avg_ms, max_ms, errors}]}。
+    """
+    from sciforge.workbench import lab as _impl
+
+    return _impl.perf_stats()
+
+
+@mcp.tool()
 def research_templates() -> dict:
     """列出内置科研模板（综述/实证/方法/复现/开题/预注册），含章节骨架与引导消息。
 

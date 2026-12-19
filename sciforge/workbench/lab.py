@@ -171,6 +171,21 @@ def gantt_plan(tasks: list, start: str = "") -> dict[str, Any]:
 
 def hypothesis_list() -> dict[str, Any]:
     data = _load_json("hypotheses.json", [])
+    counts: dict[str, int] = {}
+    try:
+        lines = _store("experiments.jsonl").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        lines = []
+    for ln in lines:
+        try:
+            e = json.loads(ln)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(e, dict) and e.get("hid"):
+            counts[e["hid"]] = counts.get(e["hid"], 0) + 1
+    for h in data:
+        if isinstance(h, dict):
+            h["linked_experiments"] = counts.get(h.get("id", ""), 0)
     return {"ok": True, "count": len(data), "hypotheses": data}
 
 
@@ -243,13 +258,14 @@ def data_profile(csv_text: str) -> dict[str, Any]:
 # ---------- B2: 实验台账 ----------
 
 def experiment_log(name: str, params: dict | None = None, result: str = "",
-                   metrics: dict | None = None) -> dict[str, Any]:
-    """登记一次实验（追加 JSONL 台账）。"""
+                   metrics: dict | None = None, hid: str = "") -> dict[str, Any]:
+    """登记一次实验（追加 JSONL 台账；hid 关联假设）。"""
     name = str(name or "").strip()
     if not name:
         return {"ok": False, "error": "实验名为空"}
     entry = {"name": name, "params": params or {}, "result": str(result)[:500],
-             "metrics": metrics or {}, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ")}
+             "metrics": metrics or {}, "hid": str(hid or "").strip(),
+             "at": time.strftime("%Y-%m-%dT%H:%M:%SZ")}
     try:
         f = _store("experiments.jsonl")
         f.parent.mkdir(parents=True, exist_ok=True)
@@ -723,3 +739,73 @@ def report_export(markdown: str, filename: str = "report",
                 "md_path": str(p_md).replace("\\", "/")}
     except OSError as e:
         return {"ok": False, "error": f"{type(e).__name__}: {e}"}
+
+
+# ---------- T32: LaTeX 导出 / 性能档案 ----------
+
+def _md_block_to_latex(ln):
+    if ln.startswith("### "):
+        return "\\subsubsection{" + ln[4:] + "}"
+    if ln.startswith("## "):
+        return "\\subsection{" + ln[3:] + "}"
+    if ln.startswith("# "):
+        return "\\section{" + ln[2:] + "}"
+    if ln.startswith("- "):
+        return "\\item " + ln[2:]
+    if re.fullmatch(r"\s*", ln):
+        return ""
+    t = html.escape(ln)
+    t = re.sub(r"\*\*(.+?)\*\*", r"\\textbf{\1}", t)
+    t = re.sub(r"`(.+?)`", r"\\texttt{\1}", t)
+    return t + ".\n"
+
+
+def md_to_latex(markdown: str, title: str = "") -> dict[str, Any]:
+    """Markdown 报告 → LaTeX 全文（article 骨架：标题/节/列表/强调）。"""
+    md = str(markdown or "")
+    if not md.strip():
+        return {"ok": False, "error": "内容为空"}
+    body = "\n".join(_md_block_to_latex(ln) for ln in md.split("\n"))
+    doc = [
+        "\\documentclass[11pt]{article}",
+        "\\usepackage[UTF8]{ctex}",
+        "\\usepackage{booktabs}",
+        "\\title{" + html.escape(title or "Research Report") + "}",
+        "\\begin{document}",
+        "\\maketitle",
+        "",
+        body,
+        "",
+        "\\end{document}",
+    ]
+    return {"ok": True, "latex": "\n".join(doc)}
+
+
+def perf_stats() -> dict[str, Any]:
+    """工具调用性能档案（桌面 bridge 落盘 perf.jsonl；纯 MCP 环境返回空提示）。"""
+    try:
+        lines = _store("perf.jsonl").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        lines = []
+    agg = {}
+    for ln in lines:
+        try:
+            e = json.loads(ln)
+        except json.JSONDecodeError:
+            continue
+        n = str(e.get("name", ""))
+        ms = e.get("ms")
+        if not n or not isinstance(ms, (int, float)):
+            continue
+        a = agg.setdefault(n, {"count": 0, "total": 0, "max": 0, "errors": 0})
+        a["count"] += 1
+        a["total"] += ms
+        a["max"] = max(a["max"], ms)
+        if e.get("ok") is False:
+            a["errors"] += 1
+    rows = [{"name": n, "count": a["count"], "avg_ms": round(a["total"] / a["count"]),
+             "max_ms": a["max"], "errors": a["errors"]}
+            for n, a in agg.items()]
+    rows.sort(key=lambda r: -r["avg_ms"])
+    return {"ok": True, "count": len(rows), "tools": rows[:20],
+            "note": "" if lines else "暂无性能记录（桌面端会自动记录）"}
